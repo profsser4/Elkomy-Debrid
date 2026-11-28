@@ -1070,7 +1070,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=91;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=92;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -5838,12 +5838,13 @@ function go(s, e, auto, skipSt, skipNew) {
   autoPick = !!auto && !!nm;
   if (!nm) {
     const panel = $('torrentPanel');
+    const wasHid = panel.style.display === 'none';
     panel.style.display = 'block';
     $('torrentQuery').value = '';
     $('torrentHeader').innerHTML = torrentHeader();
     $('torrentResults').innerHTML = warn('الاسم ده عربي ومالوش اسم إنجليزي معروف. اكتب اسمه بحروف إنجليزي زي ما بيبان على التورنت (مثلاً Khamsin) وبعدين دوس "ابحث في التورنت".') + altChips();
-    panel.scrollIntoView({behavior: 'smooth'});
-    $('torrentQuery').focus();
+    panelReveal(panel, wasHid);
+    try { $('torrentQuery').focus({preventScroll: true}); } catch (e) {}
     return;
   }
   $('torrentQuery').value = buildQ(nm);
@@ -5859,10 +5860,11 @@ async function stGo(s, e, auto) {
   altQ = [];
   const my = ++seq;
   const panel = $('torrentPanel'), box = $('torrentResults');
+  const wasHid = panel.style.display === 'none';
   panel.style.display = 'block';
   $('torrentHeader').innerHTML = torrentHeader();
   box.innerHTML = pend('بجيب النتايج من إضافات Stremio...');
-  if (!auto) panel.scrollIntoView({behavior: 'smooth'});   // التشغيل التلقائي مايسحبش الصفحة لتحت
+  if (!auto) panelReveal(panel, wasHid);   // التشغيل التلقائي مايسحبش الصفحة لتحت
   let d;
   try {
     d = (await api('/stremio/streams?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id + faQS() +
@@ -6003,11 +6005,12 @@ async function searchTorrents(retry, fromAlt) {
   lastQ = q;
   if (!retry) { qf = PACKQ ? 'pack' : 'all'; PACKQ = false; showAll = false; }
   const panel = $('torrentPanel'), box = $('torrentResults');
+  const wasHid = panel.style.display === 'none';
   panel.style.display = 'block';
   $('torrentHeader').innerHTML = torrentHeader();
   box.innerHTML = pend(retry === 2 ? 'مفيش الموسم لوحده، بدوّر على المسلسل كامل...' : retry ? 'مفيش الحلقة لوحدها، بدوّر على باك الموسم...'
     : (fromAlt ? 'بجرّب اسم تاني: ' + q : 'جاري البحث في المصادر... (قد ياخد نص دقيقة)'));
-  panel.scrollIntoView({behavior: 'smooth'});
+  panelReveal(panel, wasHid);
   try {
     const {d} = await torSearchQ(q);
     if (my !== seq) return;
@@ -6323,6 +6326,8 @@ function pgBack() {
   if (VS[VS.length - 1] === 'p') history.back(); else stopPlayer();
 }
 function scrollToResults() { pgOpen(); }
+function panelReveal(panel, wasHidden) { if (wasHidden) { try { panel.scrollIntoView({behavior: 'smooth'}); } catch (e) {} } }
+
 
 function pullTorrent(i) {
   const t = shown[i];
