@@ -1070,7 +1070,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=93;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=94;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -5930,7 +5930,11 @@ function titleOK(t, words) {
 function yearOK(t) {
   if (!(selected && selected.type === 'movie' && selected.year)) return true;
   const ys = t.title.match(/\b(19|20)\d{2}\b/g);
-  if (!ys) return true;
+  if (!ys) {
+    // اسم قصير/عام (زي Sugar Daddy) أو العمل أصله مش إنجليزي: النسخة من غير سنة غالباً عمل تاني (كرتون مثلاً) فمانقبلهاش
+    const generic = qWords(lastQ || '').length <= 2 || !!(cur && cur.lang && cur.lang !== 'en');
+    return !generic;
+  }
   const y = +selected.year;
   return ys.some(v => Math.abs(+v - y) <= 1);
 }
@@ -11273,7 +11277,6 @@ function homeBoot() {
   try { loadBlocks(); } catch (e) {}
   if (hbHas(i => i === 'fav')) { ensureFavList(); loadFav(); seedFavMaybe(); }
   try { tzBoot(); } catch (e) {}
-  if (hbHas(i => i === 'ar')) ensureAddonRows();
 }
 function favBarHTML() {
   const f = pf().fav;
@@ -11285,7 +11288,7 @@ function favBarHTML() {
 function favGo(k) { const el = document.getElementById('favs-' + favId(k)); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
 // ================= أقسام الرئيسية (مرتّبة من الأدمن وبتظهر في الموقع والأندرويد والتلفزيون) =================
 let HB = null, HBD = {}, HB_BUSY = false, HB_T = 0;
-const HB_DEF = ['feat', 'cw', 'pins', 'live', 'ivsec', 'tz', 'ar'];
+const HB_DEF = ['feat', 'cw', 'pins', 'live', 'ivsec', 'tz'];
 try { HB = JSON.parse(localStorage.getItem('hb_v3') || 'null'); } catch (e) { HB = null; }
 function hbList() { return (HB && HB.length) ? HB : HB_DEF.map(id => ({id: id, on: true})); }
 const hbHas = f => hbList().some(b => b.on !== false && f(b.id));
@@ -11315,7 +11318,7 @@ async function loadBlocks(force) {
   } catch (e) {}
   HB_BUSY = false;
   hbLoadCustom(force);
-  try { if (hbHas(i => i === 'fav')) loadFav(); if (hbHas(i => /^new-/.test(i))) loadNew(); if (hbHas(i => i === 'ar')) ensureAddonRows(); } catch (e) {}
+  try { if (hbHas(i => i === 'fav')) loadFav(); if (hbHas(i => /^new-/.test(i))) loadNew(); } catch (e) {}
   if (CAT === 'home' && !FAV_OPEN) renderShelvesSoon();
 }
 function newHomeHTML() {
@@ -11360,7 +11363,8 @@ function newHomeHTML() {
           c.rows.forEach(r => { const it = xlFilter(r.items); if (it.length) h += row(r.title, it, r.id); });
         });
       } else if (id === 'ar') {
-        if (ROWS && ROWS.length) ROWS.filter(r => r.items && r.items.length && !P.arx.includes(String(r.id))).forEach(r => { const it = xlFilter(r.items); if (it.length) h += row(r.title, isTv() ? it.slice(0, TV_ROW_N) : it, r.id); });
+        // صفوف الإضافات اتشالت من الرئيسية: الأفلام في تبويب «أفلام» والمسلسلات في تبويب «مسلسلات»
+        if (false && ROWS && ROWS.length) ROWS.filter(r => r.items && r.items.length && !P.arx.includes(String(r.id))).forEach(r => { const it = xlFilter(r.items); if (it.length) h += row(r.title, isTv() ? it.slice(0, TV_ROW_N) : it, r.id); });
       }
     } catch (e) {}
   });
