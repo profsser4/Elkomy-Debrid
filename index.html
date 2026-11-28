@@ -7991,7 +7991,7 @@ async function nextSameSource(prev, s, e) {
   if (await smapTry(prev, s, e)) return true;
   if (!prev || !prev.vh) return false;
   const base = Object.assign(baseOf(prev), {s: s, e: e, fid: null, fname: '', ref: ''});
-  const d = await startPlay({hash: prev.vh, name: prev.fname || prev.title, slow: true, s: s, e: e}, 'watch', base);
+  const d = await startPlay({hash: prev.vh, name: prev.fname || prev.title, slow: true, s: s, e: e, _nx: 1}, 'watch', base);
   return !!d || pullId !== LAST_PULL;     // true = اشتغلت (أو اتلغت)، false = كمّل بالبحث العادي
 }
 async function playNext() {
@@ -9026,10 +9026,11 @@ function renderSt() {
   }
   h += '<h3 class="sec" style="margin-top:16px">الإضافات (' + ST.items.length + ')</h3>' +
     (ST.items.map((a, i) =>
-      '<div class="ep"><div class="b">' + esc(a.name) + '<small>' + (a.stream ? '🎞 بتدي نتايج تشغيل' : 'معلومات / كتالوج بس') + '</small></div>' +
+      '<div class="ep"><div class="b">' + esc(a.name) + '<small>' + (a.stream ? '🎞 بتدي نتايج تشغيل' : 'معلومات / كتالوج بس') + (a.solo ? ' · 🔒 معزولة (مش بتتدمج)' : '') + '</small></div>' +
       '<div style="display:flex;flex-direction:column;gap:4px">' +
       '<button style="padding:4px 10px"' + (i === 0 ? ' disabled' : '') + ' onclick="stMove(\'' + esc(a.id) + '\',\'up\')">▲</button>' +
       '<button style="padding:4px 10px"' + (i === ST.items.length - 1 ? ' disabled' : '') + ' onclick="stMove(\'' + esc(a.id) + '\',\'down\')">▼</button></div>' +
+      '<button title="عزل الإضافة" style="' + (a.solo ? 'background:#16a34a;color:#fff' : '') + '" onclick="stSolo(\'' + esc(a.id) + '\',' + (a.solo ? 'false' : 'true') + ')">🔒</button>' +
       '<button onclick="stEdit(\'' + esc(a.id) + '\')">✏️</button>' +
       '<button style="background:var(--danger);color:#fff" onclick="stDel(\'' + esc(a.id) + '\')">🗑</button></div>').join('')
       || warn('مفيش إضافات في المصدر ده. ضيف رابط إضافة' + (nv ? '' : ' أو سجّل دخول') + '.')) +
@@ -9092,6 +9093,11 @@ async function stMove(id, dir) {
   renderSt();
   await stCall(null, '/stremio/addons/' + id + '/move', {dir});
   loadStremio();
+}
+async function stSolo(id, on) {
+  const d = await stCall(null, '/stremio/addons/' + id + '/edit', {solo: on});
+  if (d && d.error) return alert(d.error);
+  await loadStremio();
 }
 async function stEdit(id) {
   const a = ST.items.find(x => x.id === id);
@@ -10593,6 +10599,25 @@ async function startPlay(spec, mode, baseOver) {
   base.fname = d.name || base.fname || '';
   curSrc = base.src;
   packBase = base;
+  // الحلقة التالية من نفس التورنت: السيرفر بيرجّع الملف الرئيسي (نفس الحلقة / أول حلقة) فنختار ملف الحلقة المطلوبة بنفسنا
+  if (spec.hash && spec.s != null && spec.e != null && !spec.file_id) {
+    const ws = +spec.s, we = +spec.e;
+    if (d.pack && d.files && d.torrent_id) {
+      const fm = d.files.find(x => x.episode === we && (x.season == null || x.season === ws));
+      if (fm) {
+        if (String(fm.id) !== String(d.file_id)) { pack = d; await playPackFile(fm); return d; }
+      } else if (spec._nx) {
+        $('results').innerHTML = pend('الحلقة دي مش موجودة في نفس النسخة، بدوّر على نسخة تانية...');
+        return null;
+      }
+    } else if (spec._nx) {
+      const i0 = info(d.name || '');
+      if (!i0.pack && !i0.all && i0.e != null && (i0.e !== we || (i0.s != null && i0.s !== ws))) {
+        $('results').innerHTML = pend('النسخة دي حلقة تانية، بدوّر على نسخة الحلقة التالية...');
+        return null;
+      }
+    }
+  }
   if (window.EXT_ONLY) {   // فتح في برنامج خارجي: مانشغّلش في المتصفح، بس نجهّز بيانات العمل (للترجمة)
     window.EXT_ONLY = false;
     setPlay(base);
