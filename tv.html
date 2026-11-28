@@ -2183,7 +2183,7 @@ nxTick();
 function startPlay(o) {
 try { v76Feed(o); } catch (e) {}
 P.sid++; P.on = true; P.kind = o.kind; P.url = o.url; P.title = o.title; P.key = o.key || ''; P.meta = o.meta || null;
-P.list = o.list || null; P.idx = o.idx || 0; P.alt = false; P.vf = 0; P.noav = false; P.u0 = ''; P.pos = o.resume || 0; P.dur = 0; P.paused = false; P.acc = 0; P.epIx = o.epIx != null ? o.epIx : -1; P.err = false; P.lastSave = 0; P.next = o.next || null; XS = null; P.subManual = false; SUBC = {list: [], i: 0, apply: null}; XOFF = 0; XFIX = null; P.subFixed = false; P.prevX = null; P.avOff = 0; P.altUrl = o.altUrl || ''; P.sp = o.sp || null; P.subOff = !!(o.sp && nsGet(o.sp)); P.subUrl = o.subUrl || ''; P.vtitle = o.vtitle || ''; TM = null; XS = null; P.subDone = false; P.nxOn = false; MN = null; P.audIdx = -1; P.arAud = false; P.hlsFrom = null; P.sctx = null; P.rawMode = false; P.hlsUrl = ''; P.flips = 0; P.ch = ''; $('plnext').style.display = 'none'; syClose(); $('plmenu').style.display = 'none'; subShow('');
+P.list = o.list || null; P.idx = o.idx || 0; P.alt = false; P.vf = 0; P.noav = false; P.u0 = ''; P.pos = o.resume || 0; P.dur = 0; P.paused = false; P.acc = 0; P.epIx = o.epIx != null ? o.epIx : -1; P.err = false; P.lastSave = 0; P.next = o.next || null; XS = null; P.subManual = false; SUBC = {list: [], i: 0, apply: null}; XOFF = 0; XFIX = null; P.subFixed = false; P.prevX = null; P.avOff = 0; P.altUrl = o.altUrl || ''; P.sp = o.sp || null; P.subOff = !!(o.sp && nsGet(o.sp)); P.subUrl = o.subUrl || ''; P.vtitle = o.vtitle || ''; TM = null; XS = null; P.subDone = false; P.prefT = 0; P.nudgeT = 0; P.nxOn = false; MN = null; P.audIdx = -1; P.arAud = false; P.hlsFrom = null; P.sctx = null; P.rawMode = false; P.hlsUrl = ''; P.flips = 0; P.ch = ''; $('plnext').style.display = 'none'; syClose(); $('plmenu').style.display = 'none'; subShow('');
 D.documentElement.className = 'playing';
 plmsg(''); buf(true); ovPaint(); ovShow();
 if (o.kind === 'live') epg();
@@ -2650,7 +2650,7 @@ if (i < 0) { P.subOff = true; try { webapis.avplay.setSilentSubtitle(true); } ca
 var it = SUBC.list[i]; if (!it || !SUBC.apply) return mnClose();
 P.subOff = false; P.emb = false; P.subDone = false; P.subFixed = false; XS = null; SUBC.i = i; subShow(''); toast('⏳ بحمّل الترجمة...');
 try { webapis.avplay.setSilentSubtitle(true); } catch (e) {}
-SUBC.apply(it, ''); ovPaint(); mnClose();
+SUBC.apply(it, ''); try { prefPick(it, P.sctx && P.sctx.sp); } catch (x) {} ovPaint(); mnClose();
 }
 function mnSubEn(it) {
 P.subOff = false; P.emb = false; P.subDone = false; P.subFixed = false; XS = null; subShow(''); toast('⏳ بحمّل الترجمة...');
@@ -2733,6 +2733,7 @@ if (s.style.bottom !== b) s.style.bottom = b;
 if (s.style.right !== r) s.style.right = r;
 }
 setInterval(subLayout, 200);
+setInterval(function () { try { prefWatch(); } catch (e) {} }, 15000);
 try { cueApply(); } catch (e) {}
 function subShow(t, dur, own) {
 var e = $('plsubt'); clearTimeout(subT);
@@ -2831,8 +2832,8 @@ tmClose(); return true;
 tmClose(); return true;
 }
 function nudgeStep(rep) { return rep > 14 ? 5 : rep > 6 ? 2 : rep > 2 ? 1 : 0.5; }
-function fixBody(f, x) { return {u: x.it.u, src: P.rawUrl || P.url, s: f.sp.s, e: f.sp.e, key: subSrvKey(f.sp), fkey: subFKey(f.sp)}; }
-function fixSaveSoon() { clearTimeout(FIXT); FIXT = setTimeout(fixSave, 1500); }
+function fixBody(f, x) { return {u: x.it.u, src: P.rawUrl || P.url, s: f.sp.s, e: f.sp.e, key: subSrvKey(f.sp), fkey: subFKey(f.sp), lang: x.it.lang || 'AR', name: String(x.it.name || '').slice(0, 100)}; }
+function fixSaveSoon() { P.nudgeT = Date.now(); clearTimeout(FIXT); FIXT = setTimeout(fixSave, 1500); }
 function fixSave() {
 var x = XS, f = XFIX; if (!x || !f || !x.it || P.rawMode) return;
 var sh = Math.round(((x.sh || 0) + XOFF) * 100) / 100, sc = x.sc || 1, b = fixBody(f, x);
@@ -4051,16 +4052,45 @@ if (x && live() && !P.subFixed) { XS = x; XOFF = 0; XFIX = {ck: ck, sp: sp, key:
 });
 });
 }
+function prefQs(sp) { return 'fkey=' + enc(subFKey(sp)) + '&key=' + enc(subSrvKey(sp)) + (sp.e != null ? '&s=' + sp.s + '&e=' + sp.e : ''); }
+function prefGet(sp, cb) { api('/sub/pref?' + prefQs(sp), {timeout: 12000}, function (e, s, d) { cb(!e && s === 200 && d && d.u ? d : null); }); }
+function prefPick(it, sp) {
+if (!it || !it.u || !sp || P.rawMode) return;
+api('/sub/pref', {method: 'POST', timeout: 12000, body: {u: it.u, lang: it.lang || 'AR', name: String(it.name || '').slice(0, 100), src: P.rawUrl || P.url || '', s: sp.s == null ? '' : sp.s, e: sp.e == null ? '' : sp.e, key: subSrvKey(sp), fkey: subFKey(sp)}}, function (e, s, d) { if (!e && d && d.t) P.prefT = d.t; });
+}
+/* أي تعديل على الترجمة من جهاز تاني (موبايل/متصفح) بيوصل الشاشة تلقائي كل 15 ثانية */
+function prefWatch() {
+if (!P.on || P.kind === 'live' || P.rawMode || P.subOff || !P.sctx || !P.sctx.sp || !XS || !XS.it) return;
+if (Date.now() - (P.nudgeT || 0) < 6000) return;
+var sp = P.sctx.sp, o = P.sctx.o || {}, sid = P.sid;
+prefGet(sp, function (pf) {
+if (!pf || !pf.sync || !pf.u || sid !== P.sid || !P.on || !XS || !XS.it) return;
+if (!(pf.t > (P.prefT || 0))) return;
+if (Date.now() - (P.nudgeT || 0) < 6000) return;
+P.prefT = pf.t;
+var sh = +pf.shift || 0, sc = +pf.scale || 1;
+if (!isFinite(sh) || !isFinite(sc)) return;
+if (XS.it.u === pf.u && Math.abs((XS.sh || 0) + XOFF - sh) < 0.05 && Math.abs((XS.sc || 1) - sc) < 1e-4) return;
+var it = {u: pf.u, lang: pf.lang || 'AR', name: pf.name || ''};
+subFetch(it, '', sh, sc, sp, sid, function (x) {
+if (!x || sid !== P.sid || !P.on) return;
+var ck = 'sm:' + shash([it.u, sp.s, sp.e, o.vtitle || sp.vname || ''].join('|'));
+XS = x; XOFF = 0; XFIX = {ck: ck, sp: sp, key: subKey(sp), it: it, ai: ''}; P.subDone = true; P.subFixed = true; sj(ck, {sh: sh, sc: sc, n: 2}); subShow('');
+toast('🔄 الترجمة اتحدّثت تلقائي (ضبط من جهاز تاني)');
+});
+});
+}
 function subLoad(o, sid) {
 var sp = o.sp; P.sctx = {o: o, sp: sp, sid: sid}; if (!sp || isDub({title: o.vtitle || ''})) return; if (nsGet(sp)) return;
 var base = (sp.id && sp.type) ? 'type=' + sp.type + '&id=' + sp.id : (sp.title ? 'q=' + enc(sp.title) + (sp.s != null ? '&type=tv' : '') : '');
 if (!base) return;
 var se = sp.s != null ? '&s=' + sp.s + '&e=' + sp.e : '';
 function ok() { return sid === P.sid && P.on && !P.subDone; }
-function apply(it, ai) {
+function apply(it, ai, pf) {
 if (!ok()) return;
 var ck = 'sm:' + shash([it.u, sp.s, sp.e, o.vtitle || sp.vname || ''].join('|')), c = P.rawMode ? null : lj(ck, null);
 if (!c && sp.sub && sp.sub.u && sp.sub.u === it.u && !ai) c = {sh: +sp.sub.shift || 0, sc: +sp.sub.scale || 1, n: 2};
+if (pf && pf.sync && !ai && !P.rawMode && isFinite(+pf.shift) && isFinite(+pf.scale)) c = {sh: +pf.shift || 0, sc: +pf.scale || 1, n: 2};   /* ضبط محفوظ من جهاز تاني */
 if (c && (c.sh || c.sc !== 1) && !(isFinite(c.sh) && isFinite(c.sc))) c = null;
 subFetch(it, ai, c ? c.sh : 0, c ? c.sc : 1, sp, sid, function (x) {
 if (!x && c) { sj(ck, null); c = null; return subFetch(it, ai, 0, 1, sp, sid, function (x2) { go(x2); }); }
@@ -4081,13 +4111,23 @@ if (!ok()) return;
 var l = (!e && s === 200 && r && r.items) || [];
 if (l.length) {
 SUBC.list = subRank(l, o.vtitle || '').slice(0, 8); SUBC.i = 0; SUBC.apply = apply;
+prefGet(sp, function (pf) {
+if (!ok()) return;
+if (pf) P.prefT = pf.t || 0;
+if (pf && pf.u && /^(ar|$)/i.test(String(pf.lang || ''))) {   /* الترجمة اللي اتظبطت/اتختارت على جهاز تاني */
+var px = -1; SUBC.list.forEach(function (z, i) { if (z.u === pf.u) px = i; });
+if (px < 0) { SUBC.list.unshift({u: pf.u, lang: pf.lang || 'AR', name: pf.name || ''}); px = 0; }
+SUBC.i = px; return apply(SUBC.list[px], '', pf);
+}
 var sv = sp.sub && sp.sub.u && !sp.sub.ai ? sp.sub : null;
 if (sv) {
 var ix = -1; SUBC.list.forEach(function (z, i) { if (z.u === sv.u) ix = i; });
 if (ix < 0 && /^(ar|$)/i.test(String(sv.lang || ''))) { SUBC.list.unshift({u: sv.u, lang: sv.lang || 'AR', name: sv.name || ''}); ix = 0; }
 if (ix >= 0) { SUBC.i = ix; return apply(SUBC.list[ix], ''); }
 }
-return apply(SUBC.list[0], '');
+apply(SUBC.list[0], '');
+});
+return;
 }
 api('/subs?lang=EN&' + base + se, {timeout: 30000}, function (e2, s2, r2) {
 var l2 = (!e2 && s2 === 200 && r2 && r2.items) || [];
