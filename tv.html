@@ -721,6 +721,7 @@ try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', 
   function sync() {
     build();
     if (!cur) return;
+    if (D.body && D.body.style.zoom !== zSeen) calib();
     var show = enabled() && !hiddenByMouse && !blocked();
     cur.style.display = show ? 'block' : 'none';
     if (show) { place(); if (!told) { told = true; toast('🖱️ المؤشر شغال — الأسهم تحرّك السهم · OK = ضغط · الأصفر = تبديل'); } }
@@ -737,7 +738,7 @@ try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', 
   }
 
   function fire(el, type) {
-    var o = {bubbles: true, cancelable: true, view: W, clientX: x, clientY: y, screenX: x, screenY: y, button: 0, buttons: (type === 'mousedown' || type === 'pointerdown') ? 1 : 0}, ev;
+    var o = {bubbles: true, cancelable: true, view: W, clientX: x * zmap, clientY: y * zmap, screenX: x, screenY: y, button: 0, buttons: (type === 'mousedown' || type === 'pointerdown') ? 1 : 0}, ev;
     try {
       if (type.indexOf('pointer') === 0 && W.PointerEvent) { o.pointerId = 1; o.pointerType = 'mouse'; o.isPrimary = true; ev = new PointerEvent(type, o); }
       else ev = new MouseEvent(type, o);
@@ -756,7 +757,22 @@ try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', 
   }
 
   /* تحديد العنصر اللي تحت السهم: بنخلّي السهم نفسه pointer-events:none فمش بيعطّل */
-  function under() { return D.elementFromPoint(x, y); }
+  var zmap = 1, zSeen = null;
+  function calib() {                                   // بيعرف المتصفح بيحسب مكان الضغط إزاي لما الصفحة متكبّرة (zoom) فيضبط السهم على الضغطة
+    zSeen = D.body ? D.body.style.zoom : '';
+    zmap = 1;
+    var z = parseFloat(zSeen) || 1;
+    if (z === 1 || !D.body) return;
+    var pr = D.createElement('div');
+    pr.style.cssText = 'position:fixed;left:120px;top:120px;width:60px;height:60px;pointer-events:auto;opacity:0;z-index:2147483640';
+    D.body.appendChild(pr);
+    try {
+      if (D.elementFromPoint(150 * z, 150 * z) === pr) zmap = 1;
+      else if (D.elementFromPoint(150, 150) === pr) zmap = 1 / z;
+    } catch (e) {}
+    try { D.body.removeChild(pr); } catch (e2) {}
+  }
+  function under() { return D.elementFromPoint(x * zmap, y * zmap); }
   function hoverNow() {
     hovQ = 0;
     var el = under();
@@ -770,12 +786,13 @@ try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', 
     var el = under();
     if (!el) return;
     ripple();
+    try { var bt = el.closest && el.closest('button,a,.ep'); if (bt && /▶|تشغيل|عرض|شغّل|شغل|استئناف/.test(bt.textContent || '')) toast('⏳ جاري تجهيز التشغيل... استنى لحظة'); } catch (e0) {}   // تأكيد إن الضغطة وصلت
     var tag = el.tagName, f = el.closest && el.closest(FOCI);
     fire(el, 'pointerdown'); fire(el, 'mousedown');
     if (f) { try { f.focus({preventScroll: true}); } catch (e) {} }
     if (tag === 'INPUT' && el.type === 'range') {
       var r = el.getBoundingClientRect(), mn = +el.min || 0, mx = el.max === '' ? 100 : +el.max;
-      var p = Math.max(0, Math.min(1, (x - r.left) / (r.width || 1)));
+      var p = Math.max(0, Math.min(1, (x * zmap - r.left) / (r.width || 1)));
       if (getComputedStyle(el).direction === 'rtl') p = 1 - p;
       el.value = String(mn + p * (mx - mn));
       el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true}));
@@ -1342,6 +1359,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <button id="vgridB" class="fc" style="margin:8px 0;width:100%" onclick="toggleGrid()"></button>
 <div class="lbl">حجم الواجهة: <b id="vzv"></b></div>
 <input id="vzoom" type="range" min="0.7" max="2.2" step="0.05" style="width:100%;margin:10px 0" oninput="setZoom(this.value)">
+<div style="display:flex;gap:8px;margin-bottom:10px"><button class="fc" style="flex:1" onclick="zoomStep(-0.05)">➖ أصغر</button><button class="fc" style="flex:1" onclick="setZoom(1)">100%</button><button class="fc" style="flex:1" onclick="zoomStep(0.05)">➕ أكبر</button></div>
 <div class="lbl">عدد الصفوف في الشاشة (التلفزيون): <b id="trv"></b></div>
 <input id="trng" type="range" min="2" max="10" step="1" style="width:100%;margin:10px 0" oninput="setRows(this.value)">
 <div class="row"><button class="search-btn" onclick="resetView()" style="background:#475569">إعادة ضبط</button><button class="search-btn" onclick="closeView()">تمام</button></div>
@@ -1852,7 +1870,8 @@ function applyView() {
   [...bc].forEach(c => { if (/^m-/.test(c) || c === 'g-grid') bc.remove(c); });
   bc.add('m-' + m);
   if (gridOn()) bc.add('g-grid');
-  const z = parseFloat(vGet('z', 'tv_vzoom')) || (m === 'tv' ? 1.45 : 1);
+  let z = parseFloat(vGet('z', 'tv_vzoom'));
+  if (!z || z === 1.45) z = 1;               // الافتراضي 100% (145% القديمة اتلغت)
   document.body.style.zoom = (document.fullscreenElement || document.webkitFullscreenElement) ? 1 : z;
   const zr = $('vzoom'), zv = $('vzv');
   if (zr) zr.value = z;
@@ -1869,6 +1888,7 @@ function applyView() {
 }
 function setMode(m) { const o = vRead() || {}; o.m = m; o.z = ''; vWrite(o); applyView(); }
 function setRows(v) { const o = vRead() || {}; o.r = String(v); vWrite(o); applyView(); }
+function zoomStep(d) { let z = parseFloat(vGet('z', 'tv_vzoom')); if (!z || z === 1.45) z = 1; setZoom(Math.max(0.7, Math.min(2.2, Math.round((z + d) * 100) / 100))); }
 function setZoom(v) { const o = vRead() || {}; o.z = v; vWrite(o); applyView(); }
 function resetView() { vWrite({m: 'auto', z: '', g: '0', r: ''}); applyView(); }
 function openView() { applyView(); $('viewbox').style.display = 'flex'; }
