@@ -17,6 +17,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v95: وضع التلفزيون: هيدر مضغوط في سطر واحد (الأزرار أيقونات والاسم يظهر لما تقف عليها)، الرئيسية بقت بنفس شكل صفحة الأفلام (من غير بانر كبير وإطارات ملونة)، تنقل بالريموت أوضح (فوق من أول صف يطلع للتبويبات وتحت يرجّعك لآخر بوستر وقفت عليه)، شلت عدّاد «١–٣ من ٥٦» وبقى بيعرض ٥ صفوف مرة واحدة، وعدّاد الذاكرة بقى مقفول افتراضيًا (زرار 0 يظهره)
   v87: تبويب «مسلسلات» في الـIPTV بقى يعرض اللي انت ضفته بس (الأقسام المثبّتة + المسلسلات المثبّتة)، من غير أقسام القنوات والباقي. زرار «➕ أضف / رتّب أقسام» فيه ☆ لإضافة أي قسم، وزرار «📂 اعرض كل الأقسام» يرجّع القديم (من غير تعديل في bot.py)
   v86: TMDB هو الأساس (عربي): كروت صفوف الإضافات بتفتح بصفحة TMDB مباشرة، وزرار نتايج Stremio بيشتغل بـTMDB id حتى من غير IMDb. صفوف الإضافات ظاهرة لكل الأعضاء تلقائي والعضو يقدر يقفل أي صف من «مفضلتي» (محتاج bot.py الجديد)
   v79: التحميل: تجديد الرابط المنتهي تلقائي من الأصل (مكتبة / تورنت / رابط أصلي) في كل أزرار التحميل، مع إعادة محاولة تلقائية، والاستكمال بياخد رابط جديد لوحده من غير ما ترجع للصفحة
@@ -1295,7 +1296,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=94;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=95;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -12754,7 +12755,7 @@ function nfxEnded() {
   hud.id = 'memhud';
   document.body.appendChild(hud);
   var hudOn = true;
-  try { hudOn = localStorage.getItem('memhud') !== '0'; } catch (e) {}
+  try { hudOn = localStorage.getItem('memhud') === '1'; } catch (e) {}
   var stUsed = null;
   function hudTick() {
     if (!isTv() || !hudOn) { hud.style.display = 'none'; return; }
@@ -14664,6 +14665,81 @@ function faQS() { return faOn() ? '&aid=' + encodeURIComponent(FAD.aid) + (FAD.m
     if (FAD && FAD.pend) { FAD.pend = false; FAD.type = t; FAD.id = i; } else FAD = null;
     return od.apply(this, arguments);
   };
+})();
+</script>
+
+<style id="tv-v95">
+/* v95: وضع التلفزيون فقط — هيدر مضغوط + رئيسية بنفس شكل الأفلام + تخفيف */
+body.m-tv #main-content{padding:10px 2.4vw 64px!important}
+body.m-tv .topbar{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:12px 14px;margin:0 0 6px!important;padding:10px 18px!important;border-radius:22px!important;position:static!important;background:#0e1a3d!important;border:1px solid #5b7bd455!important}
+body.m-tv #planBar{order:-1;flex:0 0 100%;font-size:14px}
+body.m-tv #planBar:empty{display:none}
+body.m-tv .topbar h1{order:1;flex:none;font-size:26px!important;margin:0}
+body.m-tv .topbar .cats{order:2;flex:1 1 0;min-width:0;display:flex!important;flex-wrap:nowrap;gap:8px!important;justify-content:center!important;overflow-x:auto;scrollbar-width:none;padding:4px 2px!important;margin:0!important}
+body.m-tv .topbar .cats::-webkit-scrollbar{display:none}
+body.m-tv .topbar .cat{flex:none;white-space:nowrap;font-size:19px!important;padding:9px 18px!important;border-radius:99px!important}
+body.m-tv .topbar .cat.on{background:#fff!important;color:#0b1226!important;font-weight:800}
+body.m-tv .topbtns{order:3;flex:none;display:flex!important;gap:8px!important;padding:0!important;grid-area:auto}
+body.m-tv .topbtns .fc{width:50px;height:50px;padding:0!important;border-radius:14px!important;font-size:22px!important}
+body.m-tv .topbtns .fc svg{width:24px;height:24px}
+body.m-tv .topbtns .fc::after{display:none!important}
+body.m-tv .topbtns .fc:focus::after{display:block!important;position:absolute;top:calc(100% + 8px);left:50%;right:auto;transform:translateX(-50%);padding:4px 12px;border-radius:8px;background:#fff;color:#000;font-size:15px;font-weight:700;z-index:60}
+body.m-tv #pchip{order:4;flex:none;max-width:210px;font-size:18px!important;padding:5px 14px 5px 8px!important}
+body.m-tv .topbar button:focus,body.m-tv .topbar .cat:focus{outline:4px solid #fff!important;outline-offset:2px}
+/* الرئيسية = نفس شكل الأفلام: من غير بانر كبير ولا إطارات ملونة */
+body.m-tv #hzb{display:none!important}
+body.m-tv #hz{min-height:0!important}
+body.m-tv .ivsec,body.m-tv .ivsec.ram,body.m-tv .ivsec.dub,body.m-tv .ivsec.hin,body.m-tv .ivsec.toon,body.m-tv .ivhub,body.m-tv .tzhd{background:none!important;border:0!important;padding:0!important;margin:6px 0 0!important}
+body.m-tv .sec,body.m-tv .ivsh b,body.m-tv .ivhh b{font-size:26px!important;font-weight:800!important;margin:18px 8px 0!important}
+body.m-tv .ivsh small,body.m-tv .tzhd small{display:none}
+body.m-tv #shelves .hrow{display:flex;flex-wrap:nowrap;gap:16px;overflow-x:auto;overflow-y:hidden;padding:16px 10px 22px;scrollbar-width:none}
+body.m-tv #shelves .hrow::-webkit-scrollbar{display:none}
+body.m-tv #shelves .hrow>.poster{flex:0 0 190px;width:190px}
+body.m-tv #shelves .hrow>.cw{flex:0 0 260px}
+body.m-tv #shelves .poster:focus,body.m-tv #shelves .cw:focus,body.m-tv #shelves .gtile:focus,body.m-tv #shelves .lvc:focus{outline:4px solid #fff!important;outline-offset:3px;border-radius:12px}
+body.m-tv #tvpager{display:none!important}
+</style>
+
+<script id="tv-v95-js">
+/* v95: تنقل ريموت أوضح بين الهيدر والصفوف */
+(function () {
+  if (window.__tv95) return; window.__tv95 = 1;
+  try { TVW.n = 5; } catch (e) {}
+  var last = null;
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('#shelves .hrow,#cwtop .hrow')) last = t;
+  });
+  function rows() {
+    return Array.prototype.filter.call(document.querySelectorAll('#cwtop .hrow,#shelves .hrow'), function (r) { return r.offsetParent !== null; });
+  }
+  function firstPoster(r) { return r && Array.prototype.find.call(r.children, function (c) { return isFoc(c) && c.offsetParent !== null; }); }
+  function go(el) { try { focusIt(el, false); } catch (x) { try { el.focus(); } catch (y) {} } }
+  window.addEventListener('keydown', function (e) {
+    try {
+      if (!isTv() || keysOff() || e.ctrlKey || e.metaKey || e.altKey) return;
+      var k = evKey(e);
+      if (k !== 'ArrowUp' && k !== 'ArrowDown') return;
+      var a = document.activeElement;
+      if (!a || a === document.body) return;
+      var tg = a.tagName;
+      if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+      if (typeof navScope === 'function' && navScope() !== document) return;
+      var rs = rows();
+      if (k === 'ArrowDown' && a.closest && a.closest('.topbar')) {
+        var t = (last && document.body.contains(last) && last.offsetParent !== null) ? last : firstPoster(rs[0]);
+        if (t) { e.preventDefault(); e.stopImmediatePropagation(); go(t); }
+        return;
+      }
+      if (k === 'ArrowUp') {
+        var r = a.closest && a.closest('.hrow');
+        if (r && rs.length && r === rs[0] && (TVW.start === 0 || r.closest('#cwtop'))) {
+          var c = document.querySelector('.topbar .cat.on') || document.querySelector('.topbar .cat');
+          if (c) { e.preventDefault(); e.stopImmediatePropagation(); window.scrollTo(0, 0); try { c.focus(); } catch (x) {} }
+        }
+      }
+    } catch (x) {}
+  }, true);
 })();
 </script>
 </body>
