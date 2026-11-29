@@ -3099,7 +3099,7 @@ if (p != null && +p > 0) { p = +p; if (p <= 1) p *= 100; $('sbP').textContent = 
 }
 function sxFail(msg, retry, sp) {
 var b = [{t: '↻ حاول تاني', pri: 1, fn: retry}];
-if (sp && sp.imdb) b.push({t: '⚙ اختيار النسخة', fn: function () { sxPickVer(sp); }});
+if (sp && (sp.imdb || sp.aid)) b.push({t: '⚙ اختيار النسخة', fn: function () { sxPickVer(sp); }});
 b.push({t: 'رجوع', fn: function () { back(); }});
 showMsg('تعذّر التشغيل', String(msg || 'حصل خطأ').slice(0, 220), b);
 }
@@ -3274,9 +3274,9 @@ var it = getItem(key); if (!it || it.del) return;
 if (it.cl) return clibResume(it, fresh);
 if (it.done && it.type === 'tv') return playAfter(it);
 var hs = it.vh || ((/btih:([a-fA-F0-9]{40})/.exec(it.src || '') || [])[1] || '').toLowerCase();
-var base = {type: it.type, id: it.tmdb, imdb: it.imdb || '', title: it.title, poster: it.poster || '', year: it.year || '', q: it.qn || it.title, s: it.s, e: it.e, eps: it.eps, ms: it.ms, resume: fresh ? 0 : Math.floor(it.pos || 0), fresh: fresh ? 1 : 0};
-if (it.tmdb && it.imdb && (hs || it.ref)) return sitePlay(sxMix(base, {v: {hash: hs, ref: hs ? '' : it.ref, title: it.fname || it.title, size: 0, instant: false}}));
-if (it.tmdb && it.imdb) return sitePlay(base);
+var base = {type: it.type, id: it.tmdb, imdb: it.imdb || '', title: it.title, poster: it.poster || '', year: it.year || '', q: it.qn || it.title, s: it.s, e: it.e, eps: it.eps, ms: it.ms, aid: it.aid || '', mid: it.mid || '', resume: fresh ? 0 : Math.floor(it.pos || 0), fresh: fresh ? 1 : 0};
+if (it.tmdb && (it.imdb || it.aid) && (hs || it.ref)) return sitePlay(sxMix(base, {v: {hash: hs, ref: hs ? '' : it.ref, title: it.fname || it.title, size: 0, instant: false}}));
+if (it.tmdb && (it.imdb || it.aid)) return sitePlay(base);
 if (it.src) return linkPlay(it.src, fresh ? 0 : Math.floor(it.pos || 0), it.title);
 if (it.tmdb) return siteDetails(it.type === 'tv' ? 'tv' : 'movie', it.tmdb);
 toast('مفيش مصدر محفوظ للعنصر ده');
@@ -3284,7 +3284,7 @@ toast('مفيش مصدر محفوظ للعنصر ده');
 function playAfter(it) {
 var n = it.next || nextEpOf(it);
 if (!n) return toast('خلصت كل الحلقات المتاحة 🎉');
-sitePlay({type: 'tv', id: it.tmdb, imdb: it.imdb || '', title: it.title, poster: it.poster || '', year: it.year || '', q: it.qn || it.title, s: n.s, e: n.e, eps: it.eps, ms: it.ms});
+sitePlay({type: 'tv', id: it.tmdb, imdb: it.imdb || '', title: it.title, poster: it.poster || '', year: it.year || '', q: it.qn || it.title, s: n.s, e: n.e, eps: it.eps, ms: it.ms, aid: it.aid || '', mid: it.mid || ''});
 }
 /* ---------- الرئيسية ---------- */
 function sxCard(t, fn) {
@@ -3534,7 +3534,7 @@ kbOpen('ابحث عن فيلم أو مسلسل', '', false, function (v) { v = v
 };
 function sxSearch(q, tab) {
 var my = ++SX.qid, ttl = 'نتائج: ' + q;
-var tabs = [{t: '🎬 أعمال', on: tab === 'titles', fn: function () { sxSearch(q, 'titles'); }}, {t: '🧲 تورنت', on: tab === 'tor', fn: function () { sxSearch(q, 'tor'); }}];
+var tabs = [{t: '🎬 أعمال', on: tab === 'titles', fn: function () { sxSearch(q, 'titles'); }}, {t: '🌍 إضافات عربي', on: tab === 'aadd', fn: function () { sxSearch(q, 'aadd'); }}, {t: '🧲 تورنت', on: tab === 'tor', fn: function () { sxSearch(q, 'tor'); }}];
 if (tab === 'titles') {
 sxGrid(ttl, [], sxOpen, 'جاري البحث...', tabs);
 apiQ('/tmdb?q=', q, 60000, function (err, st, d) {
@@ -3542,6 +3542,14 @@ if (my !== SX.qid || curScr !== 'sres') return;
 if (err || st !== 200) return sxGrid(ttl, [], sxOpen, 'مفيش اتصال بالسيرفر', tabs);
 if (d.error) return sxGrid(ttl, [], sxOpen, d.error, tabs);
 sxGrid(ttl, xlFilter((d.results || []).filter(function (t) { return t && t.title; })), sxOpen, 'مفيش نتايج', tabs);
+});
+} else if (tab === 'aadd') {
+sxGrid(ttl, [], sxOpen, 'جاري البحث في إضافات عربي...', tabs);
+apiQ('/stremio/asearch?q=', q, 60000, function (err, st, d) {
+if (my !== SX.qid || curScr !== 'sres') return;
+if (err || st !== 200) return sxGrid(ttl, [], sxOpen, 'مفيش اتصال بالسيرفر', tabs);
+if (d.error) return sxGrid(ttl, [], sxOpen, d.error, tabs);
+sxGrid(ttl, xlFilter((d.results || []).filter(function (t) { return t && t.title; })), sxOpen, 'مفيش نتايج في إضافات عربي', tabs);
 });
 } else {
 sxList(ttl, [], 'جاري البحث...', tabs);
@@ -3574,17 +3582,18 @@ set = {}; (c.cached || []).forEach(function (h) { set[String(h).toLowerCase()] =
 function sxOpen(t) {
 try { if (t && t.id && t.lg) TASTE.hint[String(t.id)] = t.lg; } catch (e) {}
 var ty = (t.type === 'series' || t.type === 'tv') ? 'tv' : 'movie';
-if (t.id) return siteDetails(ty, t.id);
+function opn(tt, id) { SX.fad = (t && t.aid) ? {aid: t.aid, mid: t.mid || ''} : null; siteDetails(tt, id); }
+if (t.id) return opn(ty, t.id);
 if (t.imdb) {
 toast('جاري فتح العمل...');
 return api('/stremio/find?imdb=' + enc(t.imdb) + '&type=' + enc(t.type || ty), {}, function (e, s, d) {
-if (d && d.id) siteDetails(d.type || ty, d.id); else toast((d && d.error) || 'مش لاقي العمل ده');
+if (d && d.id) opn(d.type || ty, d.id); else toast((d && d.error) || 'مش لاقي العمل ده');
 });
 }
 if (t.lk) {
 toast('جاري فتح العمل...');
 return api('/stremio/lookup?q=' + enc(t.title) + '&type=' + enc(t.type || ty) + '&year=' + enc(t.year || ''), {}, function (e, s, d) {
-if (d && d.id) siteDetails(d.type || ty, d.id); else toast((d && d.error) || 'مش لاقي العمل ده');
+if (d && d.id) opn(d.type || ty, d.id); else toast((d && d.error) || 'مش لاقي العمل ده');
 });
 }
 toast('العمل ده مش متاح للفتح على التلفزيون');
@@ -3609,6 +3618,7 @@ var ch = $('seas') ? $('seas').children : [], i;
 for (i = 0; i < ch.length; i++) ch[i].className = ch[i].className.replace(/ ?\bsel\b/g, '') + (ch[i]._n === n ? ' sel' : '');
 }
 function siteDetails(type, id, np) {
+var fa = SX.fad || null; SX.fad = null;
 SE.eps = []; SX.szRun = (SX.szRun || 0) + 1; SX.szc = SX.szc || {};
 loadingDetail(np);
 api('/details?type=' + type + '&id=' + id, {timeout: 60000}, function (err, st, d) {
@@ -3627,6 +3637,7 @@ dt.innerHTML = (bg ? '<div class="sdbg" style="background-image:url(\'' + esc(bg
 '<div id="dbtns"></div>' + (isTvT ? '<div class="sdn">لو ضفته لقائمتي بيجيلك إشعار لما ينزل منه حلقة جديدة (فعّل 🔔 من فوق).</div><div id="sdauto"></div><div class="seas" id="seas"></div>' : '') + '</div>' +
 (isTvT ? '<div id="sdl"><div id="sdnote"></div><div id="seps" class="sc"></div></div>' : '<div id="sdposter"' + (d.poster ? ' style="background-image:url(\'' + esc(d.poster) + '\')"' : '') + '></div>');
 sdNavBuild();
+if (fa) { var _mm = $('sdmeta'); if (_mm) _mm.innerHTML = _mm.innerHTML + '  ·  🌍 النتايج من الإضافة فقط'; }
 if (isTvT) { var _sl = $('sdl'), _se = $('seas'); if (_sl && _se) _sl.insertBefore(_se, _sl.firstChild); }
 api('/cert?type=' + d.type + '&id=' + d.id, {timeout: 15000}, function (e, s, c) {
 var m = $('sdmeta');
@@ -3635,6 +3646,7 @@ if (!e && s === 200 && c && c.label && m && SX.cur === d) m.innerHTML = m.innerH
 var b = $('dbtns'), first = null;
 var base = {type: isTvT ? 'tv' : 'movie', id: d.id, imdb: d.imdb || '', title: d.title, poster: d.poster || '', year: d.year || '', q: d.qname || d.title,
 ms: (d.seasons || []).reduce(function (m, s) { return Math.max(m, s.n || 0); }, 0)};
+if (fa) { base.aid = fa.aid; base.mid = fa.mid; }   /* عمل جاي من إضافة: التشغيل والنسخ من الإضافة دي بس (من غير تورنت ولا إضافات تانية) */
 var last = latestOf(d.id);
 var lkey = 'l:' + d.type + ':' + d.id;
 function listLbl() { var o = getItem(lkey); return (o && !o.del) ? '✔️ في قائمتي' : '➕ أضف لقائمتي'; }
@@ -3688,7 +3700,7 @@ var btn = addBtn(r, '⚙ تغيير النسخة', function () { resolve(functio
 var chip = D.createElement('span'); chip.className = 'vsz'; chip.textContent = '⏳ بحسب حجم النسخة...'; r.appendChild(chip);
 function paint(c) { chip.textContent = c.t; chip.className = 'vsz ' + c.c; }
 resolve(function (sp) {
-if (!sp || !sp.imdb) { chip.textContent = ''; return; }
+if (!sp || (!sp.imdb && !sp.aid)) { chip.textContent = ''; return; }
 var key = 'v:' + sp.type + ':' + sp.id + ':' + (sp.s == null ? '' : sp.s + '-' + sp.e), c = SX.szc[key];
 if (c) return paint(c);
 sxVersions(sp, null, function (err, list) {
@@ -3733,7 +3745,7 @@ cb(eps);
 }
 function sdSizes(d, base, eps, n) {
 var run = SX.szRun, q = [], i = 0;
-eps.forEach(function (x) { if (!sxFuture(x) && d.imdb && x._sz) q.push(x); });
+eps.forEach(function (x) { if (!sxFuture(x) && (d.imdb || base.aid) && x._sz) q.push(x); });
 function paint(el, r) { el.textContent = r.t; el.className = 'sz ' + r.c; }
 function nx() {
 if (run !== SX.szRun) return;
@@ -3743,7 +3755,7 @@ if (curScr !== 'detail') return setTimeout(nx, 1500);
 var x = q[i], key = d.id + ':' + n + ':' + x.n, c = SX.szc[key];
 if (c) { i++; paint(x._sz, c); return nx(); }
 x._sz.textContent = '⏳ بحسب حجم النسخة...';
-sxVersions({type: 'tv', imdb: d.imdb, id: d.id, title: d.title, q: base.q, s: n, e: x.n}, null, function (err, list) {
+sxVersions({type: 'tv', imdb: d.imdb, id: d.id, title: d.title, q: base.q, s: n, e: x.n, aid: base.aid, mid: base.mid}, null, function (err, list) {
 if (run !== SX.szRun) return;
 if (err && !list) { x._sz.textContent = '🔄 تعذّر حساب الحجم'; x._sz.className = 'sz bad'; i++; return setTimeout(nx, 200); }
 var v = list ? sxBest(list) : null, r = v ? {t: '📦 ' + szs(v.size) + ' · ' + (qOf(v) !== 'أخرى' ? qOf(v) : (v.q || '')), c: 'ok'} : {t: '⚠️ مفيش نسخة فورية — دوس ⚙', c: 'bad'};
@@ -3772,7 +3784,7 @@ var card = D.createElement('div'); card.className = 'epc';
 card.innerHTML = '<div class="th"' + (still ? ' style="background-image:url(\'' + esc(still) + '\')"' : '') + '>' + (still ? '' : '🎬') + (pc ? '<div class="pb"><i style="width:' + pc + '%"></i></div>' : '') + '</div>' +
 '<div class="bd"><div class="tt"><b>' + esc(x.n + '. ' + (x.name || ('الحلقة ' + x.n))) + '</b>' + (x.runtime ? '<em>' + esc(x.runtime) + ' د</em>' : '') + '</div>' +
 '<div class="dt">' + (x.date ? '📌 ' + esc(x.date) : '') + mark + '</div>' +
-((d.imdb && !fut) ? '<div class="sz">⏳ في الانتظار...</div>' : '<div class="sz" style="visibility:hidden"></div>') + '<div class="ac"></div></div>';
+(((d.imdb || base.aid) && !fut) ? '<div class="sz">⏳ في الانتظار...</div>' : '<div class="sz" style="visibility:hidden"></div>') + '<div class="ac"></div></div>';
 var ac = card.querySelector('.ac'), pl = D.createElement('div'), op = D.createElement('div');
 pl.className = 'f eab pl'; pl.innerHTML = SDI.play; op.className = 'f eab'; op.innerHTML = SDI.opts;
 pl._ok = function () {
@@ -3783,7 +3795,7 @@ sitePlay(sxMix(base, {s: n, e: x.n, eps: eps.length, resume: rs}));
 };
 op._ok = function () { if (fut) return toast('الحلقة دي لسه ما نزلتش'); sxPickVer(sxMix(base, {s: n, e: x.n, eps: eps.length})); };
 ac.appendChild(pl); ac.appendChild(op);
-x._sz = (d.imdb && !fut) ? card.querySelector('.sz') : null;
+x._sz = ((d.imdb || base.aid) && !fut) ? card.querySelector('.sz') : null;
 if (!firstBtn) firstBtn = pl;
 bx.appendChild(card);
 });
@@ -3873,7 +3885,28 @@ var set = {}; vnToks(title).forEach(function (w) { set[w] = 1; });
 function has(w) { return set[w] || set[w.replace(/^ال/, '')] || set['ال' + w]; }
 return same.some(function (n) { return n.tk.every(has); });
 }
+/* عمل جاي من إضافة: النسخ من نفس الإضافة بس (/stremio/streams?aid=) من غير تورنت ولا إضافات تانية */
+function sxAddonVersions(sp, tok, cb) {
+var q = '/stremio/streams?type=' + sp.type + '&imdb=' + enc(sp.imdb || '') + '&tmdb=' + enc(sp.id || '') + '&aid=' + enc(sp.aid) + (sp.mid ? '&mid=' + enc(sp.mid) : '') + (sp.s != null ? '&s=' + sp.s + '&e=' + (sp.e || 1) : '');
+api(q, {timeout: 90000}, function (err, st, d) {
+if (tok != null && !sxAlive(tok)) return;
+if (err || st !== 200) return cb(err ? 'مفيش اتصال بالسيرفر' : ((d && d.error) || 'كود ' + st));
+var res = (d && d.results) || [];
+if (!res.length) return cb((d && d.error) || 'الإضافة مرجعتش نتايج للعمل ده', []);
+var vs = res.map(function (x) { return sxMix(x, {instant: !!(x.ref || x.cached)}); });
+var hs = vs.filter(function (v) { return v.hash && !v.instant; }).map(function (v) { return v.hash; }).slice(0, 100);
+function fin2(set) { if (set) vs.forEach(function (v) { if (v.hash && set[String(v.hash).toLowerCase()]) v.instant = true; }); cb(null, verSort(vs)); }
+if (!hs.length) return fin2(null);
+api('/cached?h=' + hs.join(','), {timeout: 30000}, function (e2, s2, c) {
+if (tok != null && !sxAlive(tok)) return;
+var set = null;
+if (!e2 && s2 === 200 && c) { set = {}; (c.cached || []).forEach(function (h) { set[String(h).toLowerCase()] = 1; }); }
+fin2(set);
+});
+});
+}
 function sxVersions(sp, tok, cb) {
+if (sp && sp.aid) return sxAddonVersions(sp, tok, cb);
 var q = '/play/versions?type=' + sp.type + '&imdb=' + enc(sp.imdb) + '&tmdb=' + sp.id + '&q=' + enc(sp.q || sp.title || '') + (sp.s != null ? '&s=' + sp.s + '&e=' + (sp.e || 1) : '');
 api(q, {timeout: 90000}, function (err, st, d) {
 if (tok != null && !sxAlive(tok)) return;
@@ -3920,7 +3953,7 @@ api('/series/map?id=' + enc(id), {timeout: 20000}, function (e, s, d) { SX.smap[
 function sitePlay(sp) {
 var tok = ++SX.pid;
 sp.key = skey(sp);
-if (!sp.imdb && !sp.v) return toast('العمل ده مالوش بيانات كافية للتشغيل');
+if (!sp.imdb && !sp.v && !sp.aid) return toast('العمل ده مالوش بيانات كافية للتشغيل');
 sxBusy('جاري البحث عن أفضل نسخة...', sp.title + (sp.s != null ? '  S' + p2(sp.s) + 'E' + p2(sp.e) : ''));
 var retry = function () { sp.v = null; sitePlay(sp); };
 if (sp.v) return sxStartVer(sp, sp.v, tok, retry);
@@ -3928,11 +3961,12 @@ function auto() {
 sxVersions(sp, tok, function (err, list) {
 if (err) return sxFail(err, retry, sp);
 var v = sxBest(list);
+if (!v && sp.aid && list.length) v = list[0];   /* الإضافة: لو مفيش نسخة فورية نجرّب أحسن نتيجة منها بدل ما نفشل */
 if (!v) return sxFail('مفيش نسخة فورية متاحة دلوقتي. جرّب «اختيار النسخة».', retry, sp);
 sxStartVer(sp, v, tok, retry);
 });
 }
-if (sp.type === 'tv' && sp.s != null) {
+if (sp.type === 'tv' && sp.s != null && !sp.aid) {
 return sxSmap(sp.id, function (m) {
 if (!sxAlive(tok)) return;
 var pin = m[sp.s + ':' + sp.e];
@@ -3967,7 +4001,7 @@ var sub = sp.s != null ? '  S' + p2(sp.s) + 'E' + p2(sp.e) : '';
 var cd = SX.cur && String(SX.cur.id) === String(sp.id) ? SX.cur : null;
 if (cd && sp.eps == null && sp.type === 'tv') { var sn = (cd.seasons || []).filter(function (z) { return z.n === sp.s; })[0]; if (sn && sn.eps) sp.eps = sn.eps; }
 var spx = {type: sp.type, id: sp.id, imdb: sp.imdb, title: sp.title, poster: sp.poster || '', year: sp.year || '', q: sp.q || '', s: sp.s != null ? sp.s : null, e: sp.s != null ? sp.e : null,
-eps: sp.eps || null, ms: sp.ms || null, vh: v.hash || '', ref: v.hash ? '' : (v.ref || ''), vname: v.title || '', sub: (pr && pr.sub) || null, next: null};
+eps: sp.eps || null, ms: sp.ms || null, aid: sp.aid || '', mid: sp.mid || '', vh: v.hash || '', ref: v.hash ? '' : (v.ref || ''), vname: v.title || '', sub: (pr && pr.sub) || null, next: null};
 sxStartPlay({kind: 'site', url: d.direct, title: sp.title + sub, key: sp.key, resume: rs, sp: spx, vtitle: v.title,
 next: sp.type === 'tv' ? function () { sxNextAfter(sp); } : null,
 hlsFrom: {hls: d.hls, torrent_id: d.torrent_id, file_id: d.file_id, direct: d.direct}});
@@ -4156,7 +4190,7 @@ list.forEach(function (it) { var t = tk(it.name), sc = 0; t.forEach(function (w)
 return list.map(function (it, i) { return [it, i]; }).sort(function (a, b) { return (b[0]._sc - a[0]._sc) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
 }
 function sxNextAfter(sp) {
-function go2(ep, s) { stopPlay(); toast('الحلقة التالية...'); sitePlay({type: 'tv', id: sp.id, imdb: sp.imdb, title: sp.title, poster: sp.poster, year: sp.year, q: sp.q, s: s, e: ep.n, ms: sp.ms}); }
+function go2(ep, s) { stopPlay(); toast('الحلقة التالية...'); sitePlay({type: 'tv', id: sp.id, imdb: sp.imdb, title: sp.title, poster: sp.poster, year: sp.year, q: sp.q, s: s, e: ep.n, ms: sp.ms, aid: sp.aid || '', mid: sp.mid || ''}); }
 sxEps(sp.id, sp.s, function (list) {
 var nx = null;
 (list || []).forEach(function (x) { if (x.n > sp.e && !sxFuture(x) && (!nx || x.n < nx.n)) nx = x; });
@@ -4318,7 +4352,7 @@ var sbv = old.sub || null;
 if (XS && XS.it && XFIX && !P.subOff) sbv = {u: XS.it.u, lang: XS.it.lang || (XFIX.ai ? 'EN' : 'AR'), name: XS.it.name || '', ai: XFIX.ai || '', shift: Math.round(((XS.sh || 0) + XOFF) * 100) / 100, scale: XS.sc || 1};
 setItem(sxMix(old, {key: P.key, title: sp.title, poster: sp.poster || old.poster || '', year: sp.year || '', type: sp.type || null, tmdb: sp.id || null, s: sp.s != null ? sp.s : null, e: sp.e != null ? sp.e : null,
 eps: sp.eps || old.eps || null, ms: sp.ms || old.ms || null, src: sp.src || old.src || '', cl: sp.cl || '', cle: sp.cle || 0, fid: old.fid != null ? old.fid : null, fname: sp.vname || old.fname || '',
-qn: sp.q || old.qn || '', pos: Math.floor(pos), dur: Math.floor(dur), done: dn, sub: sbv, dr: false, imdb: sp.imdb || '', vh: sp.vh || '', ref: sp.ref || '', hide: false, next: sp.next || null}));
+qn: sp.q || old.qn || '', pos: Math.floor(pos), dur: Math.floor(dur), done: dn, sub: sbv, dr: false, imdb: sp.imdb || '', aid: sp.aid || '', mid: sp.mid || '', vh: sp.vh || '', ref: sp.ref || '', hide: false, next: sp.next || null}));
 }
 /* ---- القائمة ---- */
 $('xList')._ok = function () {
