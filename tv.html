@@ -1757,10 +1757,13 @@ function spatial(dir) {
     if (x.el === cur) return;
     const r = x.r, dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
     let ok, main, off;
-    if (dir === 'ArrowRight') { ok = dx > 5; main = dx; off = Math.abs(dy); }
-    else if (dir === 'ArrowLeft') { ok = dx < -5; main = -dx; off = Math.abs(dy); }
-    else if (dir === 'ArrowDown') { ok = dy > 5; main = dy; off = Math.abs(dx); }
-    else { ok = dy < -5; main = -dy; off = Math.abs(dx); }
+    /* العناصر العريضة (حقول الدخول) بتتحسب إنها «في نفس العمود» لو الحدود بتاعتها بتغطي مركز العنصر الحالي، مش بمركزها بس */
+    const offX = (cx >= r.left && cx <= r.right) ? 0 : Math.min(Math.abs(r.left - cx), Math.abs(r.right - cx));
+    const offY = (cy >= r.top && cy <= r.bottom) ? 0 : Math.min(Math.abs(r.top - cy), Math.abs(r.bottom - cy));
+    if (dir === 'ArrowRight') { ok = dx > 5; main = dx; off = offY; }
+    else if (dir === 'ArrowLeft') { ok = dx < -5; main = -dx; off = offY; }
+    else if (dir === 'ArrowDown') { ok = dy > 5; main = dy; off = offX; }
+    else { ok = dy < -5; main = -dy; off = offX; }
     if (!ok) return;
     const sc = main + off * 2.5;
     if (sc < bs) { bs = sc; best = x.el; }
@@ -2389,7 +2392,7 @@ window.onload = () => {
   wipeCaches();
   /* tv.html: من غير service worker */
   if (TOK) showMain();
-  else { lInit(); try { const m = localStorage.getItem('kmsg'); if (m) { localStorage.removeItem('kmsg'); setTimeout(() => alert(m), 400); } } catch (e) {} }
+  else { lInit(); if (isTv()) { try { const rm = $('remember'); if (rm) rm.checked = true; } catch (e) {} } if (isTv()) setTimeout(function () { try { const b = document.querySelector('#login-screen .lt.on') || document.querySelector('#login-screen .login-btn'); if (b && b.offsetParent) b.focus(); } catch (e) {} }, 500); try { const m = localStorage.getItem('kmsg'); if (m) { localStorage.removeItem('kmsg'); setTimeout(() => alert(m), 400); } } catch (e) {} }
 };
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || $('login-screen').style.display === 'none') return;
