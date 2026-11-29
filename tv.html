@@ -715,7 +715,7 @@ try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', 
     cur.id = 'rptr';
     cur.style.cssText = 'position:fixed;left:0;top:0;width:30px;height:42px;z-index:2147483647;pointer-events:none;display:none';
     cur.innerHTML = '<svg width="30" height="42" viewBox="-1 -1 14 20" style="display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))"><path d="M0 0L0 16L4 12.2L6.8 18.6L9.2 17.6L6.5 11.2L12 11.2Z" fill="#fff" stroke="#000" stroke-width="1.1" stroke-linejoin="round"/></svg>';
-    D.body.appendChild(cur);
+    D.documentElement.appendChild(cur);
   }
   function place() { if (cur) { cur.style.left = (x - 2) + 'px'; cur.style.top = (y - 2) + 'px'; } }
   function sync() {
@@ -730,7 +730,7 @@ try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', 
     if (!toastEl) {
       toastEl = D.createElement('div');
       toastEl.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483646;background:rgba(15,23,42,.95);color:#fff;border:2px solid #38bdf8;border-radius:14px;padding:10px 24px;font:700 20px Tahoma,Arial,sans-serif;direction:rtl;pointer-events:none;max-width:90%;text-align:center';
-      D.body.appendChild(toastEl);
+      D.documentElement.appendChild(toastEl);
     }
     toastEl.textContent = t; toastEl.style.display = 'block';
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.style.display = 'none'; }, 3500);
@@ -750,7 +750,7 @@ try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', 
     if (!D.body) return;
     var r = D.createElement('div');
     r.style.cssText = 'position:fixed;left:' + (x - 24) + 'px;top:' + (y - 24) + 'px;width:48px;height:48px;border-radius:50%;border:3px solid #38bdf8;z-index:2147483646;pointer-events:none;opacity:.95;transition:transform .35s,opacity .35s;transform:scale(.3)';
-    D.body.appendChild(r);
+    D.documentElement.appendChild(r);
     setTimeout(function () { r.style.transform = 'scale(1.25)'; r.style.opacity = '0'; }, 20);
     setTimeout(function () { if (r.parentNode) r.parentNode.removeChild(r); }, 460);
   }
@@ -814,7 +814,8 @@ try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', 
     var now = Date.now();
     if (now - lastT > 260 || d !== lastD) run = 0; else run++;
     lastT = now; lastD = d;
-    var s = Math.min(16 + run * 7, 80), nx = x, ny = y;
+    var s = Math.min(18 + run * 8, 90), nx = x, ny = y;
+    try { var ue = under(); if (ue && ue.closest && ue.closest(FOCI)) s = Math.min(s, 36); } catch (e0) {}   // فوق زرار/بوستر: خطوة أدق
     if (d === 'L') nx -= s; else if (d === 'R') nx += s; else if (d === 'U') ny -= s; else ny += s;
     var mw = (W.innerWidth || 1280) - 1, mh = (W.innerHeight || 720) - 1, hit = false;
     if (nx < 0 || nx > mw || ny < 0 || ny > mh) hit = true;
