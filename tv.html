@@ -682,7 +682,209 @@ body.m-tv .nwhome .hrow>.poster,body.m-tv .nwhome .hrow>.cw{contain-intrinsic-si
 #hzb .hz h2,#hzb .hz p,#hzb .hz .hm{position:relative;z-index:3}
 #hzb .hz .hb{position:relative;z-index:3}
 .htr{z-index:1!important}
-</style><script>(function(){if(/Tizen|SMART-TV|SMARTTV/i.test(navigator.userAgent)){window.IS_TIZEN=true;document.write('<script src="$WEBAPIS/webapis/webapis.js"><\/script>');}})();</script>
+</style><script>
+/* ===== مؤشر الريموت (سهم زي الماوس) — الأسهم تحرّك السهم، OK = ضغطة، الأصفر (أو *) = تشغيل/إيقاف المؤشر ===== */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  var FOC = 'button:not([disabled]),a[href],summary,[tabindex="0"]';
+  var FOCI = FOC + ',input:not([type=hidden]),textarea,select';
+  var x = Math.round((W.innerWidth || 1280) / 2), y = Math.round((W.innerHeight || 720) / 2);
+  var cur = null, toastEl = null, toastT = 0, hiddenByMouse = false, lastT = 0, lastD = '', run = 0, lastScr = 0, hovQ = 0, told = false;
+
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  (function () { var m = /[?&]ptr=([01])/.exec(location.search); if (m) ls('ptr', m[1]); })();   // ?ptr=1 يفرض المؤشر، ?ptr=0 يقفله
+
+  function isTvMode() { try { return typeof isTv === 'function' && isTv(); } catch (e) { return false; } }
+  function enabled() { var p = ls('ptr'); return p === '1' || (p !== '0' && isTvMode()); }
+  function playing() {
+    var de = D.documentElement;
+    if (de.classList.contains('tvb-on')) return true;                       // مشغّل سامسونج الأصلي شغال
+    if (D.fullscreenElement || D.webkitFullscreenElement) return true;
+    var v = D.querySelector('video');
+    return !!(v && !v.paused && !v.ended);
+  }
+  function spotOn() { var s = D.getElementById('spot'); return !!(s && s.style.display === 'flex'); }
+  function blocked() { return playing() || spotOn(); }
+
+  function build() {
+    if (cur || !D.body) return;
+    cur = D.createElement('div');
+    cur.id = 'rptr';
+    cur.style.cssText = 'position:fixed;left:0;top:0;width:30px;height:42px;z-index:2147483647;pointer-events:none;display:none';
+    cur.innerHTML = '<svg width="30" height="42" viewBox="-1 -1 14 20" style="display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))"><path d="M0 0L0 16L4 12.2L6.8 18.6L9.2 17.6L6.5 11.2L12 11.2Z" fill="#fff" stroke="#000" stroke-width="1.1" stroke-linejoin="round"/></svg>';
+    D.body.appendChild(cur);
+  }
+  function place() { if (cur) { cur.style.left = (x - 2) + 'px'; cur.style.top = (y - 2) + 'px'; } }
+  function sync() {
+    build();
+    if (!cur) return;
+    var show = enabled() && !hiddenByMouse && !blocked();
+    cur.style.display = show ? 'block' : 'none';
+    if (show) { place(); if (!told) { told = true; toast('🖱️ المؤشر شغال — الأسهم تحرّك السهم · OK = ضغط · الأصفر = تبديل'); } }
+  }
+  function toast(t) {
+    if (!D.body) return;
+    if (!toastEl) {
+      toastEl = D.createElement('div');
+      toastEl.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483646;background:rgba(15,23,42,.95);color:#fff;border:2px solid #38bdf8;border-radius:14px;padding:10px 24px;font:700 20px Tahoma,Arial,sans-serif;direction:rtl;pointer-events:none;max-width:90%;text-align:center';
+      D.body.appendChild(toastEl);
+    }
+    toastEl.textContent = t; toastEl.style.display = 'block';
+    clearTimeout(toastT); toastT = setTimeout(function () { toastEl.style.display = 'none'; }, 3500);
+  }
+
+  function fire(el, type) {
+    var o = {bubbles: true, cancelable: true, view: W, clientX: x, clientY: y, screenX: x, screenY: y, button: 0, buttons: (type === 'mousedown' || type === 'pointerdown') ? 1 : 0}, ev;
+    try {
+      if (type.indexOf('pointer') === 0 && W.PointerEvent) { o.pointerId = 1; o.pointerType = 'mouse'; o.isPrimary = true; ev = new PointerEvent(type, o); }
+      else ev = new MouseEvent(type, o);
+    } catch (e) {
+      try { ev = D.createEvent('MouseEvents'); ev.initMouseEvent(type, true, true, W, 1, x, y, x, y, false, false, false, false, 0, null); } catch (e2) { return; }
+    }
+    try { el.dispatchEvent(ev); } catch (e3) {}
+  }
+  function ripple() {
+    if (!D.body) return;
+    var r = D.createElement('div');
+    r.style.cssText = 'position:fixed;left:' + (x - 24) + 'px;top:' + (y - 24) + 'px;width:48px;height:48px;border-radius:50%;border:3px solid #38bdf8;z-index:2147483646;pointer-events:none;opacity:.95;transition:transform .35s,opacity .35s;transform:scale(.3)';
+    D.body.appendChild(r);
+    setTimeout(function () { r.style.transform = 'scale(1.25)'; r.style.opacity = '0'; }, 20);
+    setTimeout(function () { if (r.parentNode) r.parentNode.removeChild(r); }, 460);
+  }
+
+  /* تحديد العنصر اللي تحت السهم: بنخلّي السهم نفسه pointer-events:none فمش بيعطّل */
+  function under() { return D.elementFromPoint(x, y); }
+  function hoverNow() {
+    hovQ = 0;
+    var el = under();
+    if (!el) return;
+    fire(el, 'mousemove');                                  // عشان الشاشات اللي بتظهر الأزرار لما الماوس يتحرّك (المشغّل)
+    var t = el.closest && el.closest(FOC);
+    if (!t || t === D.activeElement || t.closest('.nfx')) return;
+    try { t.focus({preventScroll: true}); } catch (e) {}   // نفس تظليل الريموت العادي (الإطار والتكبير)
+  }
+  function doClick() {
+    var el = under();
+    if (!el) return;
+    ripple();
+    var tag = el.tagName, f = el.closest && el.closest(FOCI);
+    fire(el, 'pointerdown'); fire(el, 'mousedown');
+    if (f) { try { f.focus({preventScroll: true}); } catch (e) {} }
+    if (tag === 'INPUT' && el.type === 'range') {
+      var r = el.getBoundingClientRect(), mn = +el.min || 0, mx = el.max === '' ? 100 : +el.max;
+      var p = Math.max(0, Math.min(1, (x - r.left) / (r.width || 1)));
+      if (getComputedStyle(el).direction === 'rtl') p = 1 - p;
+      el.value = String(mn + p * (mx - mn));
+      el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+    fire(el, 'pointerup'); fire(el, 'mouseup'); fire(el, 'click');
+  }
+
+  function scrollable(dx, dy) {
+    var el = under();
+    while (el && el !== D.body && el !== D.documentElement) {
+      var cs = getComputedStyle(el);
+      if (dy && /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2) { var t = el.scrollTop; el.scrollTop += dy; if (el.scrollTop !== t) return true; }
+      if (dx && /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2) { var l = el.scrollLeft; el.scrollLeft += dx; if (el.scrollLeft !== l) return true; }
+      el = el.parentElement;
+    }
+    if (dy) { var y0 = W.pageYOffset; W.scrollBy(0, dy); return W.pageYOffset !== y0; }
+    return false;
+  }
+  function edgeScroll(d) {
+    var now = Date.now();
+    if (now - lastScr < 120) return;
+    lastScr = now;
+    if (d === 'U' || d === 'D') {
+      try {                                                   // الرئيسية على الشاشة بتتقلّب صفوف مش سكرول عادي
+        if (typeof tvHome === 'function' && tvHome()) {
+          var b = TVW.start; tvScroll(d === 'D' ? 1 : -1);
+          if (TVW.start !== b) { lastScr = now + 300; return; }
+        }
+      } catch (e) {}
+      scrollable(0, d === 'D' ? 160 : -160);
+    } else {
+      scrollable(d === 'R' ? 260 : -260, 0);
+    }
+  }
+  function move(d, e) {
+    var now = Date.now();
+    if (now - lastT > 260 || d !== lastD) run = 0; else run++;
+    lastT = now; lastD = d;
+    var s = Math.min(16 + run * 7, 80), nx = x, ny = y;
+    if (d === 'L') nx -= s; else if (d === 'R') nx += s; else if (d === 'U') ny -= s; else ny += s;
+    var mw = (W.innerWidth || 1280) - 1, mh = (W.innerHeight || 720) - 1, hit = false;
+    if (nx < 0 || nx > mw || ny < 0 || ny > mh) hit = true;
+    x = Math.max(0, Math.min(mw, nx)); y = Math.max(0, Math.min(mh, ny));
+    hiddenByMouse = false; sync(); place();
+    if (hit) edgeScroll(d);
+    if (!hovQ) hovQ = (W.requestAnimationFrame || setTimeout)(hoverNow);
+  }
+
+  function dirOf(e) {
+    var k = e.key, kc = e.keyCode, unk = !k || k === 'Unidentified' || k === 'Process';
+    if (k === 'ArrowUp' || k === 'Up') return 'U';
+    if (k === 'ArrowDown' || k === 'Down') return 'D';
+    if (k === 'ArrowLeft' || k === 'Left') return 'L';
+    if (k === 'ArrowRight' || k === 'Right') return 'R';
+    if (unk) {
+      if (kc === 37 || kc === 21) return 'L';
+      if (kc === 39 || kc === 22) return 'R';
+      if (kc === 38) return 'U';
+      if (kc === 40) return 'D';
+      if (!W.IS_TIZEN) { if (kc === 19) return 'U'; if (kc === 20) return 'D'; }   // Android TV: DPAD up/down
+    }
+    return '';
+  }
+  function isOk(e) {
+    var k = e.key, kc = e.keyCode;
+    return k === 'Enter' || k === 'Select' || kc === 13 || kc === 23 || kc === 66 || kc === 29443 || kc === 65376 || kc === 65385;
+  }
+  function isToggle(e) { return e.keyCode === 405 || e.key === 'ColorF2Yellow' || e.key === '*' || e.keyCode === 106; }
+  function toggle() {
+    var on = enabled();
+    ls('ptr', on ? '0' : '1');
+    hiddenByMouse = false; sync();
+    toast(on ? '🖱️ المؤشر اتقفل — رجع التنقل بالأسهم' : '🖱️ المؤشر اتفتح');
+  }
+
+  W.addEventListener('keydown', function (e) {
+    try {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target, tag = t && t.tagName;
+      var typing = (tag === 'INPUT' && !/^(checkbox|radio|range|button|submit|reset|file|color)$/.test(t.type)) || tag === 'TEXTAREA';
+      if (playing()) return;                                  // أثناء التشغيل الريموت بتاع المشغّل هو اللي شغال
+      if (isToggle(e) && !typing) { e.preventDefault(); e.stopImmediatePropagation(); toggle(); return; }
+      if (!enabled() || spotOn()) return;                     // شاشة العرض (Spotlight) بتاخد أول ضغطة لوحدها
+      var d = dirOf(e);
+      if (d) {
+        if (tag === 'SELECT') return;
+        if (typing) { if (d !== 'U' && d !== 'D') return; try { t.blur(); } catch (x1) {} }
+        e.preventDefault(); e.stopImmediatePropagation();
+        move(d, e);
+        return;
+      }
+      if (isOk(e) && !typing && tag !== 'SELECT') {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (!e.repeat) { hiddenByMouse = false; sync(); doClick(); }
+      }
+    } catch (err) {}
+  }, true);
+
+  /* لو في ماوس حقيقي (ريموت سامسونج السحري مثلاً) بنخفي السهم الوهمي ونسيب الحقيقي */
+  W.addEventListener('mousemove', function (e) {
+    if (!e.isTrusted) return;
+    x = e.clientX; y = e.clientY;
+    if (!hiddenByMouse) { hiddenByMouse = true; sync(); }
+  }, true);
+  W.addEventListener('resize', function () { x = Math.min(x, W.innerWidth - 1); y = Math.min(y, W.innerHeight - 1); place(); });
+
+  function start() { sync(); setInterval(sync, 700); }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<script>(function(){if(/Tizen|SMART-TV|SMARTTV/i.test(navigator.userAgent)){window.IS_TIZEN=true;document.write('<script src="$WEBAPIS/webapis/webapis.js"><\/script>');}})();</script>
 <script>
 /* ===== Elkomy TV Bridge (v38) — بيشتغل على تلفزيونات سامسونج (Tizen) بس ===== */
 (function () {
@@ -1681,7 +1883,8 @@ let _mouseAt = 0;
 })();
 const keysOff = () => { try { if (localStorage.getItem('nokeys') === '1') return true; } catch (e) {} return Date.now() - _mouseAt < 15000; };
 const KEYFIX = {Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown'};
-const KEYCODES = {37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 13: 'Enter', 21: 'ArrowLeft', 22: 'ArrowRight', 23: 'Enter'};
+const KEYCODES = {37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 13: 'Enter', 21: 'ArrowLeft', 22: 'ArrowRight', 23: 'Enter', 66: 'Enter', 29443: 'Enter'};
+if (!window.IS_TIZEN) { KEYCODES[19] = 'ArrowUp'; KEYCODES[20] = 'ArrowDown'; }   // ريموت أندرويد: أسهم فوق/تحت جاية بدون اسم
 function evKey(e) {
   const k = e.key;
   if (k && k !== 'Unidentified' && k !== 'Process') return KEYFIX[k] || k;
