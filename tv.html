@@ -17,6 +17,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v96: وضع التلفزيون: أزرار صفحة الفيلم متناسقة (نفس العرض والارتفاع، التشغيل أبيض والباقي شفاف، شارة الحجم جنب التشغيل)، والمشغّل بنفس شكل نتفلكس بتاع المتصفح (أنيميشن وظلال، ملء الشاشة، أزرار أكبر، نظام الصوت والترجمة)، ومشغّل سامسونج الأصلي بقى اختياري (?avplay=1)
   v95: وضع التلفزيون: هيدر مضغوط في سطر واحد (الأزرار أيقونات والاسم يظهر لما تقف عليها)، الرئيسية بقت بنفس شكل صفحة الأفلام (من غير بانر كبير وإطارات ملونة)، تنقل بالريموت أوضح (فوق من أول صف يطلع للتبويبات وتحت يرجّعك لآخر بوستر وقفت عليه)، شلت عدّاد «١–٣ من ٥٦» وبقى بيعرض ٥ صفوف مرة واحدة، وعدّاد الذاكرة بقى مقفول افتراضيًا (زرار 0 يظهره)
   v87: تبويب «مسلسلات» في الـIPTV بقى يعرض اللي انت ضفته بس (الأقسام المثبّتة + المسلسلات المثبّتة)، من غير أقسام القنوات والباقي. زرار «➕ أضف / رتّب أقسام» فيه ☆ لإضافة أي قسم، وزرار «📂 اعرض كل الأقسام» يرجّع القديم (من غير تعديل في bot.py)
   v86: TMDB هو الأساس (عربي): كروت صفوف الإضافات بتفتح بصفحة TMDB مباشرة، وزرار نتايج Stremio بيشتغل بـTMDB id حتى من غير IMDb. صفوف الإضافات ظاهرة لكل الأعضاء تلقائي والعضو يقدر يقفل أي صف من «مفضلتي» (محتاج bot.py الجديد)
@@ -913,7 +914,7 @@ try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', 
 /* ===== Elkomy TV Bridge (v38) — بيشتغل على تلفزيونات سامسونج (Tizen) بس ===== */
 (function () {
   'use strict';
-  if (!window.IS_TIZEN) return;
+  if (!window.IS_TIZEN || !/[?&]avplay=1/.test(location.search)) return;   // v96: مشغّل Netflix بتاع الصفحة هو الأساسي، والأصلي بـ ?avplay=1
   var W = window, D = document, AV = null;
   try { AV = W.webapis && W.webapis.avplay; } catch (e) {}
 
@@ -1296,7 +1297,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=95;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=96;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -1860,7 +1861,7 @@ const VKEY = () => 'tvview:' + UNAME + ':' + (PID || '');
 function vRead() { try { const o = JSON.parse(localStorage.getItem(VKEY()) || 'null'); return (o && typeof o === 'object') ? o : null; } catch (e) { return null; } }
 function vWrite(o) { try { localStorage.setItem(VKEY(), JSON.stringify(o)); } catch (e) {} }
 function vGet(k, legacy) { const o = vRead(); return (o && o[k] !== undefined) ? o[k] : localStorage.getItem(legacy); }
-const viewPref = () => vGet('m', 'tv_vmode') || 'tv';
+const viewPref = () => /[?&]tv=1/.test(location.search) ? 'tv' : (vGet('m', 'tv_vmode') || 'tv');
 const realMode = () => viewPref() === 'auto' ? autoMode() : viewPref();
 const isTv = () => realMode() === 'tv';
 const gridOn = () => { const g = vGet('g', 'tv_vgrid'); return g === null || g === undefined ? false : g === '1'; };
@@ -1872,12 +1873,12 @@ function applyView() {
   bc.add('m-' + m);
   if (gridOn()) bc.add('g-grid');
   let z = parseFloat(vGet('z', 'tv_vzoom'));
-  if (!z || z === 1.45) z = 1;               // الافتراضي 100% (145% القديمة اتلغت)
+  if (!z || z === 1.45) z = 1;               // الافتراضي 100%
   document.body.style.zoom = (document.fullscreenElement || document.webkitFullscreenElement) ? 1 : z;
   const zr = $('vzoom'), zv = $('vzv');
   if (zr) zr.value = z;
   if (zv) zv.textContent = Math.round(z * 100) + '%';
-  TVW.n = Math.max(2, Math.min(10, parseInt(vGet('r', 'tv_vrows')) || 3));
+  TVW.n = Math.max(2, Math.min(10, parseInt(vGet('r', 'tv_vrows')) || 5));
   const rr = $('trng'), rv = $('trv');
   if (rr) rr.value = TVW.n;
   if (rv) rv.textContent = TVW.n;
@@ -2620,7 +2621,7 @@ document.addEventListener('visibilitychange', () => {
 window.onload = () => {
   applyView();
   wipeCaches();
-  /* tv.html: من غير service worker */
+  if ('serviceWorker' in navigator) void 0; /* tv.html: من غير service worker */
   if (TOK) showMain();
   else { lInit(); if (isTv()) { try { const rm = $('remember'); if (rm) rm.checked = true; } catch (e) {} } if (isTv()) setTimeout(function () { try { const b = document.querySelector('#login-screen .lt.on') || document.querySelector('#login-screen .login-btn'); if (b && b.offsetParent) b.focus(); } catch (e) {} }, 500); try { const m = localStorage.getItem('kmsg'); if (m) { localStorage.removeItem('kmsg'); setTimeout(() => alert(m), 400); } } catch (e) {} }
 };
@@ -14742,5 +14743,38 @@ body.m-tv #tvpager{display:none!important}
   }, true);
 })();
 </script>
+
+<style id="tv-v96">
+/* v96: وضع التلفزيون — أزرار صفحة التفاصيل + مشغّل Netflix */
+body.m-tv #details .search-btn{display:flex!important;align-items:center!important;justify-content:center!important;gap:12px;box-sizing:border-box;width:100%!important;max-width:520px!important;min-width:0!important;height:60px!important;margin:0 0 12px!important;padding:0 24px!important;border:0!important;border-radius:14px!important;background:#ffffff24!important;color:#fff!important;font-size:21px!important;font-weight:700!important;line-height:1!important;text-align:center!important;white-space:nowrap;overflow:hidden}
+body.m-tv #details .search-btn:not([style*="background"]){background:#fff!important;color:#111!important;font-weight:800!important;font-size:23px!important}
+body.m-tv #details .search-btn:focus{outline:4px solid #fff!important;outline-offset:3px;background:#ffffff40!important}
+body.m-tv #details .search-btn:not([style*="background"]):focus{background:#fff!important;box-shadow:0 0 0 6px #ffffff55!important}
+body.m-tv #details .row{display:flex!important;align-items:center;gap:12px;max-width:520px;margin:0 0 12px!important}
+body.m-tv #details .row>.search-btn{flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:none!important;margin:0!important}
+body.m-tv #details .row>.tvsz{flex:0 0 auto;height:60px;box-sizing:border-box;margin:0!important;padding:0 18px;border-radius:14px;font-size:18px;white-space:nowrap}
+body.m-tv #details .search-btn .pbx{position:absolute!important;left:24px!important;right:24px!important;bottom:8px!important;top:auto!important;width:auto!important;margin:0!important}
+/* مشغّل Netflix: ملء الشاشة + أحجام للتلفزيون + رجوع الأنيميشن والظلال بتاعته */
+body.m-tv .nfx{position:fixed!important;inset:0!important;max-width:none!important;max-height:none!important;border-radius:0!important;background:#000;z-index:9000!important}
+body.m-tv .nfx video{width:100%;height:100%;object-fit:contain}
+body.m-tv .nfx.fill video{object-fit:cover}
+body.m-tv .nfx .nfx-ui{transition:opacity .25s!important}
+body.m-tv .nfx .nfx-ib,body.m-tv .nfx .nfx-big{transition:transform .15s,background .15s!important}
+body.m-tv .nfx .nfx-track{transition:height .12s!important}
+body.m-tv .nfx .nfx-thumb{transition:transform .12s!important}
+body.m-tv .nfx .nfx-rip{transition:opacity .25s!important}
+body.m-tv .nfx .nfx-next .fg{transition:stroke-dashoffset 1s linear!important}
+body.m-tv .nfx .nfx-spin{animation:nfxs .8s linear infinite!important}
+body.m-tv .nfx .nfx-panel{box-shadow:0 8px 30px rgba(0,0,0,.6)!important;font-size:20px;max-width:min(720px,70%)}
+body.m-tv .nfx .nfx-title,body.m-tv .nfx .nfx-tm{text-shadow:0 1px 4px #000!important}
+body.m-tv .nfx .nfx-title{font-size:28px}
+body.m-tv .nfx .nfx-ib{width:56px;height:56px;font-size:32px}
+body.m-tv .nfx .nfx-top .nfx-ib{width:58px;height:58px}
+body.m-tv .nfx .nfx-tm{font-size:20px}
+body.m-tv .nfx .nfx-it{padding:12px 8px;font-size:20px}
+body.m-tv .nfx .nfx-col h4{font-size:20px}
+body.m-tv .nfx .nfx-track{height:6px}
+body.m-tv .nfx .nfx-ib:focus,body.m-tv .nfx .nfx-big:focus,body.m-tv .nfx .nfx-it:focus{outline:3px solid #fff;outline-offset:2px;background:#ffffff30}
+</style>
 </body>
 </html>
