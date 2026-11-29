@@ -683,6 +683,8 @@ body.m-tv .nwhome .hrow>.poster,body.m-tv .nwhome .hrow>.cw{contain-intrinsic-si
 #hzb .hz .hb{position:relative;z-index:3}
 .htr{z-index:1!important}
 </style><script>
+/* تلفزيونات قديمة (قبل 2019) مفيهاش Array.flat اللي الصفحة بتستخدمه */
+try { if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', {configurable: true, writable: true, value: function (d) { d = d === undefined ? 1 : d; var r = []; (function f(a, n) { for (var i = 0; i < a.length; i++) { if (Array.isArray(a[i]) && n > 0) f(a[i], n - 1); else r.push(a[i]); } })(this, d); return r; }}); } catch (e) {}
 /* ===== مؤشر الريموت (سهم زي الماوس) — الأسهم تحرّك السهم، OK = ضغطة، الأصفر (أو *) = تشغيل/إيقاف المؤشر ===== */
 (function () {
   'use strict';
@@ -873,9 +875,12 @@ body.m-tv .nwhome .hrow>.poster,body.m-tv .nwhome .hrow>.cw{contain-intrinsic-si
   }, true);
 
   /* لو في ماوس حقيقي (ريموت سامسونج السحري مثلاً) بنخفي السهم الوهمي ونسيب الحقيقي */
+  var rx = -1, ry = -1;
   W.addEventListener('mousemove', function (e) {
     if (!e.isTrusted) return;
-    x = e.clientX; y = e.clientY;
+    if (rx < 0) { rx = e.clientX; ry = e.clientY; return; }                 // أول حدث غالباً مجرد تهيئة
+    if (Math.abs(e.clientX - rx) + Math.abs(e.clientY - ry) < 4) return;    // رعشة بسيطة مش حركة
+    rx = e.clientX; ry = e.clientY; x = rx; y = ry;
     if (!hiddenByMouse) { hiddenByMouse = true; sync(); }
   }, true);
   W.addEventListener('resize', function () { x = Math.min(x, W.innerWidth - 1); y = Math.min(y, W.innerHeight - 1); place(); });
@@ -1708,7 +1713,7 @@ function escUrl(u) { return esc(safeUrl(u)); }
 function m3uLine(t) { return String(t == null ? '' : t).replace(/[\r\n\u2028\u2029]+/g, ' ').trim(); }
 function esc(s) {
   const m = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
-  return String(s ?? '').replace(/[&<>"']/g, c => m[c]);
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => m[c]);
 }
 function hash(s) {
   let h = 5381;
@@ -10267,7 +10272,7 @@ dbpInit();
 // ================= مسار التشغيل الجديد: نسخ + بث محوَّل + تحميل =================
 const VER = {list: [], s: null, e: null, showSlow: false, key: '', err: '', diag: ''};
 
-const qRank = q => ({'1080P': 0, '2160P': 1, '4K': 1, '720P': 2, '480P': 3}[q] ?? 4);
+const qRank = q => { const r = {'1080P': 0, '2160P': 1, '4K': 1, '720P': 2, '480P': 3}[q]; return r === undefined || r === null ? 4 : r; };
 // ===== اختيار الجودة لكل عضو (محفوظ على الجهاز لكل بروفايل) =====
 const VPK = () => 'verpref:' + (typeof UNAME !== 'undefined' ? UNAME : '') + ':' + (PID || '');
 function verPref() { try { return JSON.parse(localStorage.getItem(VPK()) || 'null') || {m: 'auto'}; } catch (e) { return {m: 'auto'}; } }
