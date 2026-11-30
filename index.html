@@ -2303,6 +2303,7 @@ async function api(path, opt = {}) {
     headers: {'Content-Type': 'application/json', 'X-Token': TOK}
   });
   if (r.status === 401) { const j = await r.clone().json().catch(() => ({})); authFail(j); }
+  if (r.status === 403) { const j = await r.clone().json().catch(() => ({})); if (j.need_contact && !$('ctBox')) { NEED_CONTACT = true; openContactGate(); } }
   return {r, d: await r.json().catch(() => ({}))};
 }
 async function fetchText(path) {
@@ -2516,13 +2517,13 @@ async function codeVerify() {
   finally { lBusy('lmGo', false); }
 }
 let CONTACT = {}, NEED_CONTACT = false, MSGS_NEW = 0;
-function mkModal(id, html) {
+function mkModal(id, html, sticky) {
   const o = $(id); if (o) o.remove();
   const w = document.createElement('div');
   w.id = id;
   w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
   w.innerHTML = '<div style="background:var(--panel,#1e293b);color:#f8fafc;border-radius:16px;padding:20px;max-width:400px;width:100%;direction:rtl;max-height:90vh;overflow:auto">' + html + '</div>';
-  w.addEventListener('click', ev => { if (ev.target === w) w.remove(); });
+  if (!sticky) w.addEventListener('click', ev => { if (ev.target === w) w.remove(); });
   document.body.appendChild(w);
   return w;
 }
@@ -2609,24 +2610,24 @@ async function sendMsg() {
   } catch (e) { er.textContent = 'مش قادر أوصل للسيرفر'; er.style.display = 'block'; }
   finally { b.disabled = false; }
 }
-function openContact(auto) {
-  const old = $('ctBox'); if (old) old.remove();
+let CT_GATE = false;
+function openContactGate() { if ($('ctBox')) return; CT_GATE = true; openContact(true, true); }
+function openContact(auto, gate) {
   const c = CONTACT || {};
-  const w = document.createElement('div');
-  w.id = 'ctBox';
-  w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
   const inp = 'width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:15px;direction:ltr;text-align:right';
-  w.innerHTML = '<div style="background:var(--panel,#1e293b);color:#f8fafc;border-radius:16px;padding:20px;max-width:380px;width:100%;direction:rtl;max-height:90vh;overflow:auto">' +
-    '<h3 style="margin:0 0 6px">📇 بيانات التواصل</h3>' +
-    '<p style="color:#94a3b8;font-size:13px;line-height:1.7;margin:0 0 10px">' + (auto ? 'محتاجين رقم تليفونك وإيميلك علشان نعرفك ونفعّل لك الاشتراك. ' : '') + 'بياناتك بتظهر للأدمن بس.</p>' +
+  const done = !!(c.ph && c.em);
+  mkModal('ctBox', '<style>#ctBox input[readonly]{opacity:.6}</style>' +
+    '<h3 style="margin:0 0 6px">📇 ' + (gate ? 'كمّل بياناتك الأول' : 'بيانات التواصل') + '</h3>' +
+    '<p style="color:#94a3b8;font-size:13px;line-height:1.7;margin:0 0 10px">' +
+    (gate ? 'لازم تكتب رقم تليفونك وإيميلك علشان تدخل. بتتسجّل مرة واحدة ومبتتغيّرش بعد كده، فاتأكد إنها صح. ' : '') + 'بياناتك بتظهر للأدمن بس.</p>' +
     '<input id="ctName" placeholder="الاسم" maxlength="40" style="' + inp + ';direction:rtl" value="' + esc(c.nm || '') + '"' + (c.nm ? ' readonly' : '') + '>' +
     '<input id="ctPhone" type="tel" inputmode="tel" placeholder="رقم التليفون (01012345678)" style="' + inp + '" value="' + esc(c.ph || '') + '"' + (c.ph ? ' readonly' : '') + '>' +
     '<input id="ctEmail" type="email" placeholder="الإيميل" autocapitalize="off" style="' + inp + '" value="' + esc(c.em || '') + '"' + (c.em ? ' readonly' : '') + '>' +
     '<p id="ctErr" style="color:#ef4444;font-size:13px;margin:6px 0;display:none"></p>' +
-    '<style>#ctBox input[readonly]{opacity:.6}</style>' +
-    ((c.ph && c.em) ? '<p style="color:#94a3b8;font-size:12px;line-height:1.7;margin:8px 0 0">بياناتك مقفولة. لو محتاج تعدّل حاجة ابعت للأدمن من «💬 كلّم الأدمن».</p>' : '<button id="ctSave" style="width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:var(--primary,#38bdf8);color:#04121f;font-weight:bold;font-size:15px;cursor:pointer" onclick="saveContact()">حفظ</button>') +
-    '<button style="width:100%;padding:10px;margin-top:8px;border:0;border-radius:10px;background:transparent;color:#94a3b8;font-size:14px;cursor:pointer" onclick="closeContact()">' + (auto ? 'لاحقًا' : 'إغلاق') + '</button></div>';
-  document.body.appendChild(w);
+    (done ? '<p style="color:#94a3b8;font-size:12px;line-height:1.7;margin:8px 0 0">بياناتك مقفولة. لو محتاج تعدّل حاجة ابعت للأدمن من «💬 كلّم الأدمن».</p>'
+          : '<button id="ctSave" style="' + BTN1 + '" onclick="saveContact()">حفظ ودخول</button>') +
+    (gate ? '<button style="' + BTN2 + '" onclick="openMsg()">💬 محتاج مساعدة؟ ابعت للأدمن</button><button style="' + BTN2 + '" onclick="logout()">🚪 خروج</button>'
+          : '<button style="' + BTN2 + '" onclick="closeContact()">إغلاق</button>'), !!gate);
 }
 function closeContact() {
   try { localStorage.setItem('cnag:' + UNAME, String(Date.now())); } catch (e) {}
@@ -2639,10 +2640,11 @@ async function saveContact() {
   er.style.display = 'none';
   if (body.phone.replace(/\D/g, '').length < 8) return show('اكتب رقم تليفون صحيح (مثال: 01012345678)');
   if (!EML.test(body.email)) return show('اكتب إيميل صحيح');
+  if (!(CONTACT.ph && CONTACT.em) && !confirm('البيانات دي مش هتتغيّر بعد الحفظ. متأكد إن التليفون والإيميل صح؟')) return;
   b.disabled = true;
   try {
     const {r, d} = await api('/me/contact', {method: 'POST', body: JSON.stringify(body)});
-    if (r.ok && d.ok) { CONTACT = d.contact || {}; NEED_CONTACT = !!d.need_contact; const w = $('ctBox'); if (w) w.remove(); toast('اتحفظت بياناتك ✅'); }
+    if (r.ok && d.ok) { CONTACT = d.contact || {}; NEED_CONTACT = !!d.need_contact; const w = $('ctBox'); if (w) w.remove(); toast('اتحفظت بياناتك ✅'); if (CT_GATE && !NEED_CONTACT) { CT_GATE = false; showMain(); } }
     else show(d.error || 'مقدرتش أحفظ البيانات');
   } catch (e) { show('مش قادر أوصل للسيرفر'); }
   finally { b.disabled = false; }
@@ -2654,8 +2656,24 @@ function openRedeem() {
     '<input id="rdCode" placeholder="TF-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:16px;direction:ltr;text-align:center;letter-spacing:2px" onkeydown="if(event.key===\'Enter\')redeemCode()">' +
     '<p id="rdErr" style="color:#ef4444;font-size:13px;margin:6px 0;display:none"></p>' +
     '<button id="rdGo" style="' + BTN1 + '" onclick="redeemCode()">تفعيل</button>' +
+    '<div id="rdHist"></div>' +
     '<button style="' + BTN2 + '" onclick="$(\'rdBox\').remove()">إغلاق</button>');
   setTimeout(() => { const i = $('rdCode'); if (i) i.focus(); }, 50);
+  rdHistLoad();
+}
+function subLine(e, full) {
+  const dt = new Date(e.t * 1000).toISOString().slice(0, 10);
+  if (e.d < 0) return dt + ' · 🆓 إلغاء من الأدمن';
+  return dt + ' · ' + (e.how === 'code' ? '🎟 كود ' + (e.c || '') : '👑 من الأدمن') + ' · ' + (e.d ? e.d + ' يوم' : 'دائم') + (e.u ? ' · لحد ' + new Date(e.u * 1000).toISOString().slice(0, 10) : '');
+}
+async function rdHistLoad() {
+  try {
+    const {d} = await api('/me/subs');
+    const it = d.items || [], el = $('rdHist');
+    if (!el || !it.length) return;
+    el.innerHTML = '<div style="margin-top:12px;font-size:13px;font-weight:bold">📜 اشتراكاتك</div>' +
+      it.map(e => '<div style="font-size:12px;color:#94a3b8;margin:4px 0;direction:rtl">' + esc(subLine(e)) + '</div>').join('');
+  } catch (er) {}
 }
 async function redeemCode() {
   const code = $('rdCode').value.trim(), er = $('rdErr'), b = $('rdGo');
@@ -2668,7 +2686,7 @@ async function redeemCode() {
       $('rdBox').remove();
       await refreshMe();
       const u = d.plan && d.plan.until ? ' لحد ' + new Date(d.plan.until * 1000).toLocaleDateString('ar-EG') : ' (بدون مدة)';
-      alert('🎉 اتفعّل اشتراكك المميز' + u);
+      alert('🎉 اتفعّل اشتراكك المميز' + u + (d.mailed ? '\nواتبعتلك إيميل تأكيد 📧' : ''));
     } else { er.textContent = d.error || 'مقدرتش أفعّل الكود'; er.style.display = 'block'; }
   } catch (e) { er.textContent = 'مش قادر أوصل للسيرفر'; er.style.display = 'block'; }
   finally { b.disabled = false; }
@@ -2721,14 +2739,11 @@ async function showMain() {
     MPF = ROLE === 'admin' ? pfLocal() : (d.pf || {});
     MSGS_NEW = ROLE === 'admin' ? 0 : (d.msgs_new || 0);
   } catch (e) { return alert('مش قادر أوصل للسيرفر'); }
+  if (NEED_CONTACT) { openContactGate(); return; }
   loadLocal();
   applyRole();
   const synced = await syncUD();
   try { uiBadges(); if (MSGS_NEW) toast('وصلك رد من الأدمن 💬'); } catch (e) {}
-  try {
-    const sk = 'cnag:' + UNAME, last = parseInt(localStorage.getItem(sk) || '0', 10);
-    if (NEED_CONTACT && Date.now() - last > 86400000) setTimeout(() => openContact(true), 1200);
-  } catch (e) {}
   const id = localStorage.getItem('pid:' + UNAME);
   if (id && UD.profiles[id] && !UD.profiles[id].del) enterProfile(id);
   else if (synced && !profList().length) {
@@ -9371,6 +9386,8 @@ function renderUsers() {
     else if (u.st) meta.push('<span style="color:#f59e0b">⚠️ ' + u.st + '/3 تحذير</span>');
     if (u.lock === 2 && u.plan !== 'free' && u.plan !== 'expired') meta.push('<span style="color:#f59e0b">🔒 تصفح فقط</span>');
     else if (u.lock === 1) meta.push('<span style="color:#f59e0b">🚫 ممنوع من التحميل</span>');
+    const ls = (u.subs || []).slice(-1)[0];
+    if (ls && ls.d >= 0) meta.push('<span>' + (ls.how === 'code' ? '🎟 فعّله بكود ' + esc(ls.c || '') : '👑 فعّله الأدمن') + ' · ' + new Date(ls.t * 1000).toISOString().slice(0, 10) + '</span>');
     if (u.wp) meta.push('<span>👁 ' + esc(spName(u.wp)) + '</span>');
     if (u.dp) meta.push('<span>⬇ ' + esc(spName(u.dp)) + '</span>');
     const ct = [];
@@ -9384,7 +9401,7 @@ function renderUsers() {
       (meta.length ? '<div class="umeta">' + meta.join('') + '</div>' : '') +
       '<div class="uact">' + ub('#0d9488', u.name, 'usContact', '📇', 'بيانات التواصل') + ub('#7c3aed', u.name, 'usLim', '📲', 'الأجهزة') +
       ((u.susp || u.st) ? ub('#16a34a', u.name, 'usUnlock', '🔓', 'تشغيل') : '') +
-      ub('#b45309', u.name, 'usPlan', '💎', 'الباقة') + ub('#0ea5e9', u.name, 'usPerm', '🔒', 'الصلاحيات') +
+      ub('#b45309', u.name, 'usPlan', '💎', 'الباقة') + ub('#64748b', u.name, 'usSubs', '📜', 'سجل الاشتراكات') + ub('#0ea5e9', u.name, 'usPerm', '🔒', 'الصلاحيات') +
       ub('#475569', u.name, 'usPass', '🔑', 'كلمة المرور') + ub('var(--danger)', u.name, 'usDel', '🗑', 'حذف') + '</div></div>';
   }).join('')
     || warn('مفيش مستخدمين. ضيف أول واحد.')) +
@@ -9496,6 +9513,11 @@ async function usContact(n) {
   const {d} = await api('/users/' + encodeURIComponent(n) + '/contact', {method: 'POST', body: JSON.stringify({name: nm.trim(), phone: ph.trim(), email: em.trim()})});
   if (d.error) alert(d.error); else toast('اتحفظ ✅');
   loadUsers();
+}
+function usSubs(n) {
+  const u = USERS.find(x => x.name === n) || {}, h = (u.subs || []).slice().reverse();
+  if (!h.length) return alert('مفيش سجل اشتراكات لـ ' + n);
+  alert('سجل اشتراكات ' + n + ':\n' + h.map(e => subLine(e)).join('\n'));
 }
 async function usLim(n) {
   const u = USERS.find(x => x.name === n) || {}, l = u.lim || {tot: 1, tv: 1, app: 1, web: 1};
@@ -9641,6 +9663,7 @@ function usPlan(n) {
     try {
       const {d} = await api('/users/' + encodeURIComponent(n) + '/plan', {method: 'POST', body: JSON.stringify(body)});
       if (d.error) { alert(d.error); $('plOk').disabled = false; return; }
+      if (plan === 'premium') toast(d.mailed ? 'اتفعّل واتبعت إيميل للعضو 📧' : 'اتفعّل (مفيش إيميل اتبعت: مفيش إيميل للعضو أو خدمة الإيميل مش متظبطة)');
     } catch (e) { alert('مش قادر أوصل للسيرفر'); $('plOk').disabled = false; return; }
     m.remove();
     loadUsers();
