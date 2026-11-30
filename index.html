@@ -1128,6 +1128,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <button class="fc" style="margin-top:12px" onclick="changePass()">🔑 تغيير / تحديد كلمة المرور</button>
 <button class="fc" style="margin-top:12px" onclick="openSettings()">⚙️ إعداداتي</button>
 <button class="fc adm-no" style="margin-top:12px" onclick="openContact()">📇 بياناتي (التليفون والإيميل)</button>
+<button class="fc adm-no" style="margin-top:12px" onclick="openRedeem()">🎟 عندي كود بريميم</button>
 <button id="msgBtn" class="fc adm-no" style="margin-top:12px" onclick="openMsg()">💬 كلّم الأدمن</button>
 <button class="fc" style="margin-top:12px" onclick="logout()">🚪 خروج</button>
 </div>
@@ -1449,7 +1450,7 @@ document.addEventListener('click', e => {
 let VS = ['h'], PUSH_ON = false, STREP = [];
 try { history.replaceState({n: 1}, ''); } catch (e) {}
 sessionStorage.removeItem('pass'); localStorage.removeItem('rpass');
-var MPF = {}, INBOX = {items: [], unread: 0};   // PF = إعدادات العضو الشخصية (جودة / استبعاد / دبلجة)
+var MPF = {}, INBOX = {items: [], unread: 0}, CODES = [], CDNEW = [];   // PF = إعدادات العضو الشخصية (جودة / استبعاد / دبلجة)
 let UD = {profiles: {}, items: {}}, PID = null;
 let torrents = [], shown = [], selected = null, cur = null, want = null;
 let qf = 'all', showAll = false, lastQ = '', autoPick = false, altQ = [];
@@ -2644,6 +2645,32 @@ async function saveContact() {
     if (r.ok && d.ok) { CONTACT = d.contact || {}; NEED_CONTACT = !!d.need_contact; const w = $('ctBox'); if (w) w.remove(); toast('اتحفظت بياناتك ✅'); }
     else show(d.error || 'مقدرتش أحفظ البيانات');
   } catch (e) { show('مش قادر أوصل للسيرفر'); }
+  finally { b.disabled = false; }
+}
+// ---------- تفعيل كود بريميم (العضو) ----------
+function openRedeem() {
+  mkModal('rdBox', '<h3 style="margin:0 0 6px">🎟 كود بريميم</h3>' +
+    '<p style="color:#94a3b8;font-size:13px;line-height:1.7;margin:0 0 10px">اكتب الكود اللي وصلك وهيتفعّل اشتراكك المميز على طول. لو عندك مدة شغالة بتتزوّد عليها.</p>' +
+    '<input id="rdCode" placeholder="TF-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:16px;direction:ltr;text-align:center;letter-spacing:2px" onkeydown="if(event.key===\'Enter\')redeemCode()">' +
+    '<p id="rdErr" style="color:#ef4444;font-size:13px;margin:6px 0;display:none"></p>' +
+    '<button id="rdGo" style="' + BTN1 + '" onclick="redeemCode()">تفعيل</button>' +
+    '<button style="' + BTN2 + '" onclick="$(\'rdBox\').remove()">إغلاق</button>');
+  setTimeout(() => { const i = $('rdCode'); if (i) i.focus(); }, 50);
+}
+async function redeemCode() {
+  const code = $('rdCode').value.trim(), er = $('rdErr'), b = $('rdGo');
+  er.style.display = 'none';
+  if (!code) { er.textContent = 'اكتب الكود'; er.style.display = 'block'; return; }
+  b.disabled = true;
+  try {
+    const {r, d} = await api('/me/redeem', {method: 'POST', body: JSON.stringify({code})});
+    if (r.ok && d.ok) {
+      $('rdBox').remove();
+      await refreshMe();
+      const u = d.plan && d.plan.until ? ' لحد ' + new Date(d.plan.until * 1000).toLocaleDateString('ar-EG') : ' (بدون مدة)';
+      alert('🎉 اتفعّل اشتراكك المميز' + u);
+    } else { er.textContent = d.error || 'مقدرتش أفعّل الكود'; er.style.display = 'block'; }
+  } catch (e) { er.textContent = 'مش قادر أوصل للسيرفر'; er.style.display = 'block'; }
   finally { b.disabled = false; }
 }
 async function changePass() {
@@ -9323,6 +9350,7 @@ function pickProv(title, cur, firstLabel, firstVal) {
 async function loadUsers() {
   if (!SP.providers.length) await loadSettings();
   try { const {d} = await api('/users'); USERS = d.items || []; } catch (e) {}
+  try { const {d} = await api('/users/codes'); CODES = d.items || []; } catch (e) {}
   try {
     const {d} = await api('/users/inbox'); INBOX = d && d.items ? d : {items: [], unread: 0};
     if (INBOX.unread && !window._ibT) { window._ibT = 1; toast('📨 عندك ' + INBOX.unread + ' رسالة جديدة من الأعضاء'); }
@@ -9334,7 +9362,7 @@ function renderUsers() {
   if (!el) return;
   const ub = (bg, n, fn, ic, lb) => '<button class="ub" style="background:' + bg + '" data-n="' + esc(n) + '" onclick="' + fn + '(this.dataset.n)"' + (lb ? ' aria-label="' + lb + '"' : '') + '>' + ic + '</button>';
   const withPh = USERS.filter(u => u.ph).length;
-  el.innerHTML = inboxHtml() + '<div style="color:var(--mut);font-size:12px;margin:0 0 8px">👥 ' + USERS.length + ' عضو · ' + withPh + ' برقم تليفون · ' + USERS.filter(u => u.em).length + ' بإيميل</div>' +
+  el.innerHTML = inboxHtml() + codesHtml() + '<div style="color:var(--mut);font-size:12px;margin:0 0 8px">👥 ' + USERS.length + ' عضو · ' + withPh + ' برقم تليفون · ' + USERS.filter(u => u.em).length + ' بإيميل</div>' +
     '<input id="usSearch" class="search-input" style="margin-bottom:10px" placeholder="🔍 بحث بالاسم / التليفون / الإيميل" value="' + esc(USQ) + '" oninput="usFilter(this.value)">' +
     (USERS.map(u => {
     const on = u.on || {}, meta = [];
@@ -9370,6 +9398,61 @@ function renderUsers() {
   usFilter(USQ);
 }
 let USQ = '';
+function cdCopy(txt) {
+  const done = () => toast('اتنسخ ✅');
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, () => cdCopyOld(txt)); return; } } catch (e) {}
+  cdCopyOld(txt);
+}
+function cdCopyOld(txt) {
+  const t = document.createElement('textarea'); t.value = txt; t.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(t); t.select();
+  try { document.execCommand('copy'); toast('اتنسخ ✅'); } catch (e) { prompt('انسخ الكود:', txt); }
+  t.remove();
+}
+function codesHtml() {
+  const un = CODES.filter(c => !c.u), used = CODES.filter(c => c.u);
+  const lbl = d => !d ? 'دائم' : (d >= 30 && d % 30 === 0 ? (d / 30) + ' شهر' : d + ' يوم');
+  const row = c => '<div style="display:flex;gap:6px;align-items:center;margin:5px 0;font-size:13px"><code style="flex:1;direction:ltr;user-select:all">' + esc(c.code) + '</code>' +
+    '<span style="color:var(--mut);font-size:12px">' + lbl(c.d) + (c.n ? ' · ' + esc(c.n) : '') + '</span>' +
+    '<button class="ub" style="background:#0ea5e9" data-c="' + esc(c.code) + '" onclick="cdCopy(this.dataset.c)">📋</button>' +
+    '<button class="ub" style="background:var(--danger)" data-c="' + esc(c.code) + '" onclick="cdDel(this.dataset.c)">🗑</button></div>';
+  const urow = c => '<div style="margin:4px 0;font-size:12px;color:var(--mut)"><code style="direction:ltr">' + esc(c.code) + '</code> · ' + lbl(c.d) + ' · 👤 ' + esc(c.u) + ' · ' + new Date(c.t * 1000).toLocaleDateString('ar-EG') + '</div>';
+  return '<details style="margin:0 0 12px"' + (CDNEW.length ? ' open' : '') + '><summary style="cursor:pointer;font-weight:bold;margin:0 0 8px">🎟 أكواد البريميم (' + un.length + ' متاح)</summary>' +
+    '<div style="color:var(--mut);font-size:12px;margin:4px 0">المدة · الوحدة · عدد الأكواد</div>' +
+    '<div style="display:flex;gap:6px;margin:0 0 6px"><input id="cdNum" type="number" min="1" value="1" class="search-input" style="margin:0;flex:1">' +
+    '<select id="cdUnit" class="search-input" style="margin:0;flex:1"><option value="m">شهر</option><option value="d">يوم</option><option value="p">دائم</option></select>' +
+    '<input id="cdCount" type="number" min="1" max="50" value="1" class="search-input" style="margin:0;flex:1"></div>' +
+    '<input id="cdNote" class="search-input" style="margin:0 0 6px" placeholder="ملاحظة (اختياري، مثلاً: لأحمد)" maxlength="60">' +
+    '<button class="search-btn" onclick="cdCreate(this)">➕ إنشاء</button>' +
+    (CDNEW.length ? '<div style="margin:10px 0;padding:10px;background:#052e16;border-radius:10px"><div style="font-size:13px;margin-bottom:6px">✅ اتعملوا ' + CDNEW.length + ' كود:</div>' +
+      '<textarea readonly rows="' + Math.min(CDNEW.length, 6) + '" style="width:100%;box-sizing:border-box;direction:ltr;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace" onclick="this.select()">' + esc(CDNEW.join('\n')) + '</textarea>' +
+      '<button class="search-btn" style="margin-top:6px;background:#0ea5e9" onclick="cdCopy(CDNEW.join(\'\\n\'))">📋 نسخ الكل</button></div>' : '') +
+    (un.length ? '<div style="margin-top:10px;font-size:13px;font-weight:bold">المتاحة</div>' + un.map(row).join('') : '') +
+    (used.length ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">المستخدمة (' + used.length + ')</summary>' + used.slice(0, 50).map(urow).join('') +
+      '<button class="search-btn" style="margin-top:6px;background:#475569" onclick="cdClearUsed()">🧹 مسح المستخدمة</button></details>' : '') +
+    '</details>';
+}
+async function cdCreate(btn) {
+  const n = parseInt($('cdNum').value, 10) || 1, u = $('cdUnit').value, cnt = parseInt($('cdCount').value, 10) || 1;
+  btn.disabled = true;
+  try {
+    const {d} = await api('/users/codes', {method: 'POST', body: JSON.stringify({count: cnt, note: $('cdNote').value.trim(),
+      days: u === 'd' ? n : 0, months: u === 'm' ? n : 0})});
+    if (d.error) alert(d.error); else { CDNEW = d.codes || []; toast('اتعملت الأكواد ✅'); }
+  } catch (e) { alert('مش قادر أوصل للسيرفر'); }
+  loadUsers();
+}
+async function cdDel(code) {
+  if (!confirm('مسح الكود ' + code + '؟')) return;
+  await api('/users/codes/del', {method: 'POST', body: JSON.stringify({code})});
+  CDNEW = CDNEW.filter(x => x !== code);
+  loadUsers();
+}
+async function cdClearUsed() {
+  if (!confirm('مسح كل الأكواد المستخدمة؟')) return;
+  await api('/users/codes/del', {method: 'POST', body: JSON.stringify({used: true})});
+  loadUsers();
+}
 function inboxHtml() {
   const it = INBOX.items || [];
   if (!it.length) return '';
@@ -9502,8 +9585,9 @@ function renderPlanBar() {
   const pl = PLAN || {}, st = planState();
   if (st === 'admin') { el.innerHTML = ''; return; }
   let cls = st, extra = '';
-  if (st === 'free') extra = ' <span style="font-weight:400">· تتصفح بس: المشاهدة والتحميل والـIPTV غير متاحين</span>';
-  if (st === 'expired') extra = ' <span style="font-weight:400">· كلّم الأدمن للتجديد</span>';
+  const rb = ' <button class="fc" style="padding:2px 10px;font-size:12px;margin:0 6px" onclick="openRedeem()">🎟 عندي كود</button>';
+  if (st === 'free') extra = ' <span style="font-weight:400">· تتصفح بس: المشاهدة والتحميل والـIPTV غير متاحين</span>' + rb;
+  if (st === 'expired') extra = ' <span style="font-weight:400">· كلّم الأدمن للتجديد</span>' + rb;
   if (st === 'premium' && pl.until && planLeft(pl.until) <= 3) { cls = 'warn'; extra = ' <span style="font-weight:400">· قربت تخلص</span>'; }
   el.innerHTML = '<div class="pbar ' + cls + '">👤 ' + esc(UNAME || '') + ' · ' + esc(planText({state: st === 'expired' ? 'expired' : pl.state, until: pl.until})) + extra + '</div>';
 }
