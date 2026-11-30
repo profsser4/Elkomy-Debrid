@@ -1126,7 +1126,9 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <div id="pgrid" class="pgrid"></div>
 <button id="pmanage" class="fc" style="margin-top:26px;padding:10px 20px" onclick="toggleManage()">✏️ إدارة البروفايلات</button>
 <button class="fc" style="margin-top:12px" onclick="changePass()">🔑 تغيير / تحديد كلمة المرور</button>
+<button class="fc" style="margin-top:12px" onclick="openSettings()">⚙️ إعداداتي</button>
 <button class="fc adm-no" style="margin-top:12px" onclick="openContact()">📇 بياناتي (التليفون والإيميل)</button>
+<button id="msgBtn" class="fc adm-no" style="margin-top:12px" onclick="openMsg()">💬 كلّم الأدمن</button>
 <button class="fc" style="margin-top:12px" onclick="logout()">🚪 خروج</button>
 </div>
 
@@ -1166,7 +1168,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <h1 style="color:var(--primary);margin:0;font-size:20px">Tor<span style="color:#fff">Flix</span> 🚀</h1>
 <button id="pchip" class="fc" onclick="showProfiles()"></button>
 <div class="cats" id="cats"></div>
-<div class="topbtns"><button id="dlbtn" class="fc" style="display:none" onclick="AndroidPlayer.openDownloads()" data-l="التحميلات" aria-label="التحميلات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span id="dlbadge" style="display:none"></span></button><script>try{if(window.AndroidPlayer&&typeof AndroidPlayer.openDownloads!=="undefined"){document.getElementById("dlbtn").style.display="";setInterval(function(){try{var n=AndroidPlayer.dlActive(),b=document.getElementById("dlbadge");b.textContent=n>0?n:"";b.style.display=n>0?"":"none"}catch(e){}},1500)}}catch(e){}</script><button class="fc" data-l="العرض" aria-label="العرض" onclick="openView()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button><button class="fc" data-l="اهتماماتي" aria-label="اهتماماتي" onclick="openInterests()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></button><button id="bell" class="fc" data-l="التنبيهات" onclick="bellClick()" style="display:none">🔕</button><button class="fc adm" data-l="الإعدادات" onclick="setOpen()" aria-label="الإعدادات والإضافات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
+<div class="topbtns"><button class="fc" onclick="openSettings()" aria-label="إعداداتي">⚙️</button><button id="dlbtn" class="fc" style="display:none" onclick="AndroidPlayer.openDownloads()" data-l="التحميلات" aria-label="التحميلات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span id="dlbadge" style="display:none"></span></button><script>try{if(window.AndroidPlayer&&typeof AndroidPlayer.openDownloads!=="undefined"){document.getElementById("dlbtn").style.display="";setInterval(function(){try{var n=AndroidPlayer.dlActive(),b=document.getElementById("dlbadge");b.textContent=n>0?n:"";b.style.display=n>0?"":"none"}catch(e){}},1500)}}catch(e){}</script><button class="fc" data-l="العرض" aria-label="العرض" onclick="openView()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button><button class="fc" data-l="اهتماماتي" aria-label="اهتماماتي" onclick="openInterests()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></button><button id="bell" class="fc" data-l="التنبيهات" onclick="bellClick()" style="display:none">🔕</button><button class="fc adm" data-l="الإعدادات" onclick="setOpen()" aria-label="الإعدادات والإضافات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
 </div>
 
 
@@ -1447,6 +1449,7 @@ document.addEventListener('click', e => {
 let VS = ['h'], PUSH_ON = false, STREP = [];
 try { history.replaceState({n: 1}, ''); } catch (e) {}
 sessionStorage.removeItem('pass'); localStorage.removeItem('rpass');
+var MPF = {}, INBOX = {items: [], unread: 0};   // PF = إعدادات العضو الشخصية (جودة / استبعاد / دبلجة)
 let UD = {profiles: {}, items: {}}, PID = null;
 let torrents = [], shown = [], selected = null, cur = null, want = null;
 let qf = 'all', showAll = false, lastQ = '', autoPick = false, altQ = [];
@@ -1883,12 +1886,14 @@ function langBadge(t) {
   if (k === 'foreign') return b('#6b7280', '🌐 لغة تانية');
   return '';
 }
-const dubFirst = () => { const p = prof(); return !p || p.dubFirst !== false; };
+const dubFirst = () => { if (MPF && typeof MPF.dub === 'boolean') return MPF.dub; const p = prof(); return !p || p.dubFirst !== false; };
 function setDubFirst(v) {
   const p = prof();
   if (!p) return;
   p.dubFirst = !!v;
   saveProfileObj(p);
+  MPF = Object.assign({}, MPF, {dub: !!v});
+  pfSave();
   renderTorrents();
 }
 const RISKY = /(?:\bDDP?\s?\d|\bDD\+|\bAC-?3\b|\bE-?AC-?3\b|\bDTS|\bTrueHD|\bAtmos|\bHEVC|\bx265|\bH[. ]?265|\b10-?bit|\.avi\b)/i;
@@ -2509,7 +2514,100 @@ async function codeVerify() {
   } catch (e) { lErr('مش قادر أوصل للسيرفر'); }
   finally { lBusy('lmGo', false); }
 }
-let CONTACT = {}, NEED_CONTACT = false;
+let CONTACT = {}, NEED_CONTACT = false, MSGS_NEW = 0;
+function mkModal(id, html) {
+  const o = $(id); if (o) o.remove();
+  const w = document.createElement('div');
+  w.id = id;
+  w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
+  w.innerHTML = '<div style="background:var(--panel,#1e293b);color:#f8fafc;border-radius:16px;padding:20px;max-width:400px;width:100%;direction:rtl;max-height:90vh;overflow:auto">' + html + '</div>';
+  w.addEventListener('click', ev => { if (ev.target === w) w.remove(); });
+  document.body.appendChild(w);
+  return w;
+}
+const BTN1 = 'width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:var(--primary,#38bdf8);color:#04121f;font-weight:bold;font-size:15px;cursor:pointer';
+const BTN2 = 'width:100%;padding:10px;margin-top:8px;border:0;border-radius:10px;background:transparent;color:#94a3b8;font-size:14px;cursor:pointer';
+function pfLocal() { try { return JSON.parse(localStorage.getItem('pf:admin') || '{}') || {}; } catch (e) { return {}; } }
+async function pfSave() {
+  try { VER.key = ''; } catch (e) {}
+  if (ROLE === 'admin') { try { localStorage.setItem('pf:admin', JSON.stringify(MPF)); } catch (e) {} return true; }
+  try {
+    const {r, d} = await api('/me/prefs', {method: 'POST', body: JSON.stringify(PF)});
+    if (r.ok && d.pf) { MPF = d.pf; return true; }
+  } catch (e) {}
+  return false;
+}
+function uiBadges() {
+  const b = $('msgBtn');
+  if (b) b.textContent = '💬 كلّم الأدمن' + (MSGS_NEW ? ' (' + MSGS_NEW + ' رد جديد)' : '');
+}
+// ---------- إعدادات العضو ----------
+function openSettings() {
+  const f = MPF || {}, p = verPref();
+  const cq = f.q || (p.m === 'target' ? p.t : p.m);
+  const sel = (id, opts, cur) => '<select id="' + id + '" class="search-input" style="margin:4px 0 12px;width:100%">' +
+    opts.map(o => '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  const chk = (id, on, t) => '<label style="display:block;margin:10px 0;font-size:14px;line-height:1.6"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> ' + t + '</label>';
+  mkModal('stBox', '<h3 style="margin:0 0 4px">⚙️ إعداداتي</h3>' +
+    '<p style="color:#94a3b8;font-size:13px;line-height:1.7;margin:0 0 12px">ظبّط التشغيل على راحتك. لو اللي اخترته مش موجود، بيشتغل أقرب نسخة متاحة عادي.</p>' +
+    '<div class="lbl">🎚 الجودة المفضلة</div>' +
+    sel('stQ', [['auto', 'تلقائي (الأنسب للتشغيل)'], ['high', 'الأعلى جودة أولاً'], ['low', 'الأقل جودة أولاً'], ['4K', 'أفضّل 4K'], ['1080p', 'أفضّل 1080'], ['720p', 'أفضّل 720 (أخف)'], ['480p', 'أفضّل 480']], cq) +
+    '<div class="lbl">📦 أقصى حجم للنسخة</div>' +
+    sel('stGb', [[0, 'بدون حد'], [2, '2 جيجا'], [5, '5 جيجا'], [10, '10 جيجا'], [20, '20 جيجا'], [40, '40 جيجا']], f.maxgb || 0) +
+    chk('stCam', f.nocam !== false, '🎬 استبعد نسخ السينما (CAM / TS)') +
+    chk('st4k', !!f.no4k, '🚫 استبعد نسخ 4K') +
+    chk('stHevc', !!f.nohevc, '🚫 استبعد نسخ HEVC / x265 (بتهنّج على بعض الأجهزة)') +
+    chk('stDub', dubFirst(), '🇪🇬 الدبلجة العربية ليها الأولوية') +
+    '<p id="stErr" style="color:#ef4444;font-size:13px;margin:6px 0;display:none"></p>' +
+    '<button id="stSave" style="' + BTN1 + '" onclick="saveSettings()">حفظ</button>' +
+    '<button style="' + BTN2 + '" onclick="$(\'stBox\').remove()">إغلاق</button>');
+}
+async function saveSettings() {
+  const b = $('stSave'); b.disabled = true;
+  MPF = {q: $('stQ').value, maxgb: parseInt($('stGb').value, 10) || 0, nocam: $('stCam').checked, no4k: $('st4k').checked,
+        nohevc: $('stHevc').checked, dub: $('stDub').checked};
+  const ok = await pfSave();
+  b.disabled = false;
+  if (!ok) { const e = $('stErr'); e.textContent = 'مقدرتش أحفظ الإعدادات، جرّب تاني'; e.style.display = 'block'; return; }
+  $('stBox').remove();
+  toast('اتحفظت إعداداتك ✅');
+  try { renderTorrents(); } catch (e) {}
+}
+// ---------- رسايل العضو للأدمن ----------
+function msgListHtml(items) {
+  if (!items.length) return '<p style="color:#94a3b8;font-size:13px;margin:10px 0">مفيش رسايل لسه.</p>';
+  return items.slice().reverse().map(m =>
+    '<div style="background:#0f172a;border-radius:10px;padding:10px;margin:8px 0;font-size:14px;white-space:pre-wrap">' + esc(m.text) +
+    '<div style="color:#64748b;font-size:11px;margin-top:4px">' + new Date(m.t * 1000).toLocaleString('ar-EG') + '</div>' +
+    (m.rep ? '<div style="background:#052e16;border-radius:8px;padding:8px;margin-top:8px;font-size:13px">↩️ رد الأدمن: ' + esc(m.rep) + '</div>' : '') + '</div>').join('');
+}
+async function openMsg() {
+  mkModal('mgBox', '<h3 style="margin:0 0 6px">💬 كلّم الأدمن</h3>' +
+    '<textarea id="mgText" maxlength="600" rows="4" placeholder="اكتب اللي محتاجه (مثلاً: عايز أضيف جهاز، مشكلة في مسلسل...)" style="width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:15px;resize:vertical"></textarea>' +
+    '<p id="mgErr" style="color:#ef4444;font-size:13px;margin:4px 0;display:none"></p>' +
+    '<button id="mgSend" style="' + BTN1 + '" onclick="sendMsg()">إرسال</button>' +
+    '<div id="mgList"><p style="color:#94a3b8;font-size:13px">جاري التحميل...</p></div>' +
+    '<button style="' + BTN2 + '" onclick="$(\'mgBox\').remove()">إغلاق</button>');
+  try {
+    const {d} = await api('/me/msgs');
+    $('mgList').innerHTML = msgListHtml(d.items || []);
+    MSGS_NEW = 0; uiBadges();
+  } catch (e) { const l = $('mgList'); if (l) l.innerHTML = ''; }
+}
+async function sendMsg() {
+  const t = $('mgText').value.trim(), er = $('mgErr'), b = $('mgSend');
+  er.style.display = 'none';
+  if (t.length < 2) { er.textContent = 'اكتب رسالتك الأول'; er.style.display = 'block'; return; }
+  b.disabled = true;
+  try {
+    const {r, d} = await api('/me/msg', {method: 'POST', body: JSON.stringify({text: t})});
+    if (r.ok && d.ok) {
+      $('mgText').value = ''; toast('اتبعتت للأدمن ✅');
+      const x = await api('/me/msgs'); $('mgList').innerHTML = msgListHtml(x.d.items || []);
+    } else { er.textContent = d.error || 'مقدرتش أبعت الرسالة'; er.style.display = 'block'; }
+  } catch (e) { er.textContent = 'مش قادر أوصل للسيرفر'; er.style.display = 'block'; }
+  finally { b.disabled = false; }
+}
 function openContact(auto) {
   const old = $('ctBox'); if (old) old.remove();
   const c = CONTACT || {};
@@ -2520,11 +2618,12 @@ function openContact(auto) {
   w.innerHTML = '<div style="background:var(--panel,#1e293b);color:#f8fafc;border-radius:16px;padding:20px;max-width:380px;width:100%;direction:rtl;max-height:90vh;overflow:auto">' +
     '<h3 style="margin:0 0 6px">📇 بيانات التواصل</h3>' +
     '<p style="color:#94a3b8;font-size:13px;line-height:1.7;margin:0 0 10px">' + (auto ? 'محتاجين رقم تليفونك وإيميلك علشان نعرفك ونفعّل لك الاشتراك. ' : '') + 'بياناتك بتظهر للأدمن بس.</p>' +
-    '<input id="ctName" placeholder="الاسم" maxlength="40" style="' + inp + ';direction:rtl" value="' + esc(c.nm || '') + '">' +
-    '<input id="ctPhone" type="tel" inputmode="tel" placeholder="رقم التليفون (01012345678)" style="' + inp + '" value="' + esc(c.ph || '') + '">' +
-    '<input id="ctEmail" type="email" placeholder="الإيميل" autocapitalize="off" style="' + inp + '" value="' + esc(c.em || '') + '">' +
+    '<input id="ctName" placeholder="الاسم" maxlength="40" style="' + inp + ';direction:rtl" value="' + esc(c.nm || '') + '"' + (c.nm ? ' readonly' : '') + '>' +
+    '<input id="ctPhone" type="tel" inputmode="tel" placeholder="رقم التليفون (01012345678)" style="' + inp + '" value="' + esc(c.ph || '') + '"' + (c.ph ? ' readonly' : '') + '>' +
+    '<input id="ctEmail" type="email" placeholder="الإيميل" autocapitalize="off" style="' + inp + '" value="' + esc(c.em || '') + '"' + (c.em ? ' readonly' : '') + '>' +
     '<p id="ctErr" style="color:#ef4444;font-size:13px;margin:6px 0;display:none"></p>' +
-    '<button id="ctSave" style="width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:var(--primary,#38bdf8);color:#04121f;font-weight:bold;font-size:15px;cursor:pointer" onclick="saveContact()">حفظ</button>' +
+    '<style>#ctBox input[readonly]{opacity:.6}</style>' +
+    ((c.ph && c.em) ? '<p style="color:#94a3b8;font-size:12px;line-height:1.7;margin:8px 0 0">بياناتك مقفولة. لو محتاج تعدّل حاجة ابعت للأدمن من «💬 كلّم الأدمن».</p>' : '<button id="ctSave" style="width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:var(--primary,#38bdf8);color:#04121f;font-weight:bold;font-size:15px;cursor:pointer" onclick="saveContact()">حفظ</button>') +
     '<button style="width:100%;padding:10px;margin-top:8px;border:0;border-radius:10px;background:transparent;color:#94a3b8;font-size:14px;cursor:pointer" onclick="closeContact()">' + (auto ? 'لاحقًا' : 'إغلاق') + '</button></div>';
   document.body.appendChild(w);
 }
@@ -2592,10 +2691,13 @@ async function showMain() {
     adSync(d.ad);
     CONTACT = d.contact || {};
     NEED_CONTACT = ROLE !== 'admin' && !!d.need_contact;
+    MPF = ROLE === 'admin' ? pfLocal() : (d.pf || {});
+    MSGS_NEW = ROLE === 'admin' ? 0 : (d.msgs_new || 0);
   } catch (e) { return alert('مش قادر أوصل للسيرفر'); }
   loadLocal();
   applyRole();
   const synced = await syncUD();
+  try { uiBadges(); if (MSGS_NEW) toast('وصلك رد من الأدمن 💬'); } catch (e) {}
   try {
     const sk = 'cnag:' + UNAME, last = parseInt(localStorage.getItem(sk) || '0', 10);
     if (NEED_CONTACT && Date.now() - last > 86400000) setTimeout(() => openContact(true), 1200);
@@ -6097,7 +6199,7 @@ async function searchTorrents(retry, fromAlt) {
 function renderTorrents() {
   const {base, good} = visible();
   const none = !good.length;
-  const list = (showAll ? base : good).filter(qOK);
+  const list = verFilter((showAll ? base : good).filter(qOK));
   const df = dubFirst();
   list.sort(sortNew
     ? (a, b) => (tDate(b) - tDate(a)) || (!!b.cached - !!a.cached) || (b.seeders - a.seeders)
@@ -9221,6 +9323,10 @@ function pickProv(title, cur, firstLabel, firstVal) {
 async function loadUsers() {
   if (!SP.providers.length) await loadSettings();
   try { const {d} = await api('/users'); USERS = d.items || []; } catch (e) {}
+  try {
+    const {d} = await api('/users/inbox'); INBOX = d && d.items ? d : {items: [], unread: 0};
+    if (INBOX.unread && !window._ibT) { window._ibT = 1; toast('📨 عندك ' + INBOX.unread + ' رسالة جديدة من الأعضاء'); }
+  } catch (e) {}
   renderUsers();
 }
 function renderUsers() {
@@ -9228,11 +9334,11 @@ function renderUsers() {
   if (!el) return;
   const ub = (bg, n, fn, ic, lb) => '<button class="ub" style="background:' + bg + '" data-n="' + esc(n) + '" onclick="' + fn + '(this.dataset.n)"' + (lb ? ' aria-label="' + lb + '"' : '') + '>' + ic + '</button>';
   const withPh = USERS.filter(u => u.ph).length;
-  el.innerHTML = '<div style="color:var(--mut);font-size:12px;margin:0 0 8px">👥 ' + USERS.length + ' عضو · ' + withPh + ' برقم تليفون · ' + USERS.filter(u => u.em).length + ' بإيميل</div>' +
+  el.innerHTML = inboxHtml() + '<div style="color:var(--mut);font-size:12px;margin:0 0 8px">👥 ' + USERS.length + ' عضو · ' + withPh + ' برقم تليفون · ' + USERS.filter(u => u.em).length + ' بإيميل</div>' +
     '<input id="usSearch" class="search-input" style="margin-bottom:10px" placeholder="🔍 بحث بالاسم / التليفون / الإيميل" value="' + esc(USQ) + '" oninput="usFilter(this.value)">' +
     (USERS.map(u => {
     const on = u.on || {}, meta = [];
-    if (u.lim) meta.push('<span>📺 ' + on.tv + '/' + u.lim.tv + '</span><span>📱 ' + on.app + '/' + u.lim.app + '</span><span>🌐 ' + on.web + '/' + u.lim.web + '</span>');
+    if (u.lim) meta.push('<span>🔢 ' + ((on.tv || 0) + (on.app || 0) + (on.web || 0)) + '/' + u.lim.tot + '</span><span>📺 ' + on.tv + '/' + u.lim.tv + '</span><span>📱 ' + on.app + '/' + u.lim.app + '</span><span>🌐 ' + on.web + '/' + u.lim.web + '</span>');
     if (u.susp) meta.push('<span style="color:#ef4444">⛔ موقوف (أجهزة زيادة)</span>');
     else if (u.st) meta.push('<span style="color:#f59e0b">⚠️ ' + u.st + '/3 تحذير</span>');
     if (u.lock === 2 && u.plan !== 'free' && u.plan !== 'expired') meta.push('<span style="color:#f59e0b">🔒 تصفح فقط</span>');
@@ -9264,6 +9370,33 @@ function renderUsers() {
   usFilter(USQ);
 }
 let USQ = '';
+function inboxHtml() {
+  const it = INBOX.items || [];
+  if (!it.length) return '';
+  const bt = (bg, id, fn, ic) => '<button class="ub" style="background:' + bg + '" data-id="' + esc(id) + '" onclick="' + fn + '(this.dataset.id)">' + ic + '</button>';
+  const rows = it.slice(0, 40).map(m => {
+    const wa = m.ph ? '<a href="https://wa.me/' + esc(m.ph.replace(/\D/g, '')) + '" target="_blank" rel="noopener" class="ub" style="background:#16a34a;text-decoration:none;display:inline-flex;align-items:center;justify-content:center">📱</a>' : '';
+    return '<div class="ucard"' + (m.read ? '' : ' style="border:1px solid #f59e0b"') + '><div class="uhead"><span class="uname">💬 ' + esc(m.u) + (m.nm ? ' · ' + esc(m.nm) : '') + '</span>' +
+      '<span style="color:var(--mut);font-size:11px">' + new Date(m.t * 1000).toLocaleString('ar-EG') + '</span></div>' +
+      '<div style="padding:6px 2px;font-size:14px;white-space:pre-wrap">' + esc(m.text) + '</div>' +
+      (m.rep ? '<div style="padding:6px 8px;margin:4px 0;background:#052e16;border-radius:8px;font-size:13px;white-space:pre-wrap">↩️ ' + esc(m.rep) + '</div>' : '') +
+      '<div class="uact">' + bt('#0ea5e9', m.id, 'inboxReply', '↩️') + (m.read ? '' : bt('#475569', m.id, 'inboxRead', '✔')) + wa + bt('var(--danger)', m.id, 'inboxDel', '🗑') + '</div></div>';
+  }).join('');
+  return '<details style="margin:0 0 12px"' + (INBOX.unread ? ' open' : '') + '><summary style="cursor:pointer;font-weight:bold;margin:0 0 8px">📨 رسايل الأعضاء' +
+    (INBOX.unread ? ' <span style="background:#f59e0b;color:#000;border-radius:10px;padding:1px 8px;font-size:12px">' + INBOX.unread + ' جديدة</span>' : '') + '</summary>' + rows + '</details>';
+}
+async function inboxReply(id) {
+  const t = prompt('رد على العضو:'); if (!t || !t.trim()) return;
+  const {d} = await api('/users/inbox/' + encodeURIComponent(id) + '/reply', {method: 'POST', body: JSON.stringify({text: t.trim()})});
+  if (d.error) alert(d.error); else toast('اتبعت الرد ✅');
+  loadUsers();
+}
+async function inboxRead(id) { await api('/users/inbox/' + encodeURIComponent(id) + '/read', {method: 'POST'}); loadUsers(); }
+async function inboxDel(id) {
+  if (!confirm('مسح الرسالة؟')) return;
+  await api('/users/inbox/' + encodeURIComponent(id) + '/del', {method: 'POST'});
+  loadUsers();
+}
 function usFilter(v) {
   USQ = String(v || '');
   const q = USQ.trim().toLowerCase(), dg = q.replace(/\D/g, '');
@@ -9282,12 +9415,12 @@ async function usContact(n) {
   loadUsers();
 }
 async function usLim(n) {
-  const u = USERS.find(x => x.name === n) || {}, l = u.lim || {tv: 1, app: 1, web: 1};
-  const t = prompt('عدد الأجهزة المسموحة لـ ' + n + ' (3 أرقام بينهم مسافة):\nشاشة تلفزيون · موبايل/تطبيق · متصفح\n0 = النوع ده ممنوع', [l.tv, l.app, l.web].join(' '));
+  const u = USERS.find(x => x.name === n) || {}, l = u.lim || {tot: 1, tv: 1, app: 1, web: 1};
+  const t = prompt('الأجهزة المسموحة لـ ' + n + ' (4 أرقام بينهم مسافة):\nالإجمالي · شاشة · موبايل/تطبيق · متصفح\nالإجمالي الافتراضي 1. مثال لجهازين: 2 1 1 1\n(0 في نوع = النوع ده ممنوع)', [l.tot, l.tv, l.app, l.web].join(' '));
   if (t === null) return;
   const a = t.trim().split(/\s+/).map(x => parseInt(x, 10));
-  if (a.length !== 3 || a.some(x => isNaN(x) || x < 0 || x > 5)) { alert('اكتب 3 أرقام من 0 لـ 5، مثلاً: 1 1 1'); return; }
-  const {d} = await api('/users/' + encodeURIComponent(n) + '/limits', {method: 'POST', body: JSON.stringify({tv: a[0], app: a[1], web: a[2]})});
+  if (a.length !== 4 || a.some(x => isNaN(x) || x < 0 || x > 10) || a[0] < 1) { alert('اكتب 4 أرقام، الأول (الإجمالي) من 1 لـ 10، مثلاً: 1 1 1 1'); return; }
+  const {d} = await api('/users/' + encodeURIComponent(n) + '/limits', {method: 'POST', body: JSON.stringify({tot: a[0], tv: a[1], app: a[2], web: a[3]})});
   if (d.error) alert(d.error); else toast('اتحفظ ✅');
   loadUsers();
 }
@@ -10147,7 +10280,26 @@ const VER = {list: [], s: null, e: null, showSlow: false, key: '', err: '', diag
 const qRank = q => ({'1080P': 0, '2160P': 1, '4K': 1, '720P': 2, '480P': 3}[q] ?? 4);
 // ===== اختيار الجودة لكل عضو (محفوظ على الجهاز لكل بروفايل) =====
 const VPK = () => 'verpref:' + (typeof UNAME !== 'undefined' ? UNAME : '') + ':' + (PID || '');
-function verPref() { try { return JSON.parse(localStorage.getItem(VPK()) || 'null') || {m: 'auto'}; } catch (e) { return {m: 'auto'}; } }
+function verPref() {
+  const q = MPF && MPF.q;
+  if (q) return q === 'high' || q === 'low' ? {m: q} : q === 'auto' ? {m: 'auto'} : {m: 'target', t: q};
+  try { return JSON.parse(localStorage.getItem(VPK()) || 'null') || {m: 'auto'}; } catch (e) { return {m: 'auto'}; }
+}
+// استبعاد نسخ بإعدادات العضو. لو الاستبعاد هيشيل كل النسخ بنسيبها زي ما هي (مفيش شاشة فاضية)
+const CAM_RX = /\b(hd-?cam|cam-?rip|cam|tele-?sync|hd-?ts|tele-?cine|hd-?tc|dvd-?scr|screener|scr|pre-?dvd|workprint)\b/i;
+const TS_RX = /(?:^|[\s.\-_\[(])ts(?=[\s.\-_\])])/i;   // «TS» لوحدها (مش امتداد الملف .ts في آخر الاسم)
+const isCam = v => CAM_RX.test(String(v.title || '') + ' ' + String(v.q || '')) || TS_RX.test(String(v.title || ''));
+function verFilter(list) {
+  const f = MPF || {};
+  let out = list;
+  const step = fn => { const r = out.filter(v => v._pin || fn(v)); if (r.length) out = r; };
+  const tx = v => String(v.title || '') + ' ' + String(v.q || '');
+  if (f.nocam !== false) step(v => !isCam(v));
+  if (f.no4k) step(v => qOf(v) !== '4K');
+  if (f.nohevc) step(v => !/\b(hevc|x265|h[. ]?265)\b/i.test(tx(v)));
+  if (f.maxgb) step(v => { const z = Number(v.size); return !z || z <= f.maxgb * 1073741824; });
+  return out;
+}
 const QLVL = {'4K': 4, '1080p': 3, '720p': 2, '480p': 1};
 const qLvl = v => QLVL[qOf(v)] || 0;
 function qPrefRank(v) {
@@ -10173,7 +10325,8 @@ const qSizeAsc = v => { const p = verPref(); return (p && p.m === 'target' && (p
 const pinFirst = a => a.filter(v => v._pin).concat(a.filter(v => !v._pin));
 function verPrefSet(val) {
   const o = val === 'high' || val === 'low' ? {m: val} : val === 'auto' ? {m: 'auto'} : {m: 'target', t: val};
-  try { localStorage.setItem(VPK(), JSON.stringify(o)); } catch (e) {}
+  MPF = Object.assign({}, MPF, {q: val});
+  pfSave();
   VER.list = pinFirst(verSort(VER.list));
   VER.matched = pinFirst(verSort(VER.matched || VER.list));
   VER.full = pinFirst(verSort(VER.full || VER.list));
@@ -10273,6 +10426,7 @@ async function fetchVersions(s, e) {
       Object.keys(sm || {}).forEach(k => { const h = ((sm[k] || {}).hash || '').toLowerCase(); if (h) ph.add(h); });
       if (ph.size) vs = vs.map(v => (v.hash && ph.has(String(v.hash).toLowerCase())) ? Object.assign({}, v, {_pin: true}) : v);
     } catch (x) {}
+    vs = verFilter(vs);
     const sp = vnSplit(vs.filter(v => !v._pin));
     const okAll = vs.filter(v => v._pin).concat(sp.ok);
     VER.full = pinFirst(verSort(vs));
