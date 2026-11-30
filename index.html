@@ -5840,8 +5840,47 @@ const b64u = s => {
   const r = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from([...r].map(c => c.charCodeAt(0)));
 };
+// ---- إشعارات التطبيق (أندرويد / FCM): شغّالة والموبايل مقفول ----
+const NATIVE_FCM = () => !!(window.AndroidPlayer && typeof AndroidPlayer.getFcmToken !== 'undefined');
+let FCM_SENT = '';
+async function fcmRegister(tok) {
+  try {
+    tok = String(tok || (NATIVE_FCM() ? AndroidPlayer.getFcmToken() : '') || '').trim();
+    if (!tok || tok.length < 20 || !TOK || tok === FCM_SENT + '|' + UNAME) return;
+    const {d} = await api('/push/fcm', {method: 'POST', body: JSON.stringify({token: tok})});
+    if (d && d.ok) FCM_SENT = tok + '|' + UNAME;
+  } catch (e) {}
+}
+// التطبيق بينادي دي لما التوكن يتجدد أو يوصل متأخر
+window.onFcmToken = t => { FCM_SENT = ''; fcmRegister(t); };
+// التطبيق بينادي دي لما العضو يضغط على الإشعار (مثلاً #open=tv:123)
+window.handlePushUrl = u => { try { if (u && String(u).charAt(0) === '#') { location.hash = u; handleDeepLink(); } } catch (e) {} };
+// ---- تحديث إجباري: لو نسخة التطبيق أقدم من الحد الأدنى اللي الأدمن حدده، الشاشة بتتقفل لحد التحديث ----
+async function checkForce() {
+  try {
+    if (!(window.AndroidPlayer && typeof AndroidPlayer.appVersion !== 'undefined') || ROLE === 'admin') return;
+    const r = await fetch(API + '/appver', {cache: 'no-store'});
+    const d = await r.json();
+    const cur = Number(AndroidPlayer.appVersion()) || 0, need = Number(d.min) || 0;
+    let o = document.getElementById('forceUpd');
+    if (!need || cur >= need) { if (o) o.remove(); return; }
+    if (!o) {
+      o = document.createElement('div'); o.id = 'forceUpd';
+      o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:inherit';
+      const t = document.createElement('div'); t.style.cssText = 'font-size:22px;font-weight:bold'; t.textContent = '⬆️ لازم تحدّث التطبيق';
+      const p = document.createElement('div'); p.style.cssText = 'color:#cbd5e1;line-height:1.8'; p.textContent = 'في نسخة جديدة من التطبيق. لازم تحدّث عشان تكمّل استخدام التطبيق.';
+      const b = document.createElement('button'); b.style.cssText = 'background:#22c55e;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:17px;font-weight:bold';
+      b.textContent = 'تحديث الآن'; b.onclick = () => { try { if (typeof AndroidPlayer.forceUpdate !== 'undefined') AndroidPlayer.forceUpdate(); else AndroidPlayer.checkUpdate(); } catch (e) {} };
+      o.append(t, p, b); document.body.appendChild(o);
+    }
+  } catch (e) {}
+}
+setInterval(checkForce, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForce(); });
 async function pushState() {
+  checkForce();
   const b = $('bell');
+  if (NATIVE_FCM()) { fcmRegister(); if (b) { b.style.display = ''; PUSH_ON = true; b.textContent = '🔔'; } return; }
   if (!b) return;
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { b.style.display = 'none'; return; }
   b.style.display = '';
@@ -5853,6 +5892,11 @@ async function pushState() {
   b.textContent = PUSH_ON ? '🔔' : '🔕';
 }
 async function bellClick() {
+  if (NATIVE_FCM()) {
+    await fcmRegister();
+    const {d} = await api('/push/test', {method: 'POST'});
+    return alert(d.sent ? 'اتبعت إشعار تجريبي ✅ (اقفل الشاشة وجرّب تاني للتأكد)' : (d.error || 'مفيش جهاز مسجّل للإشعارات. اسمح بالإشعارات للتطبيق من إعدادات الموبايل وافتح التطبيق تاني'));
+  }
   if (!PUSH_ON) return enablePush();
   if (confirm('الإشعارات شغالة على الجهاز ده. تبعت إشعار تجريبي؟')) {
     const {d} = await api('/push/test', {method: 'POST'});
@@ -9378,6 +9422,8 @@ function renderUsers() {
   const ub = (bg, n, fn, ic, lb) => '<button class="ub" style="background:' + bg + '" data-n="' + esc(n) + '" onclick="' + fn + '(this.dataset.n)"' + (lb ? ' aria-label="' + lb + '"' : '') + '>' + ic + '</button>';
   const withPh = USERS.filter(u => u.ph).length;
   el.innerHTML = inboxHtml() + codesHtml() + '<div style="color:var(--mut);font-size:12px;margin:0 0 8px">👥 ' + USERS.length + ' عضو · ' + withPh + ' برقم تليفون · ' + USERS.filter(u => u.em).length + ' بإيميل</div>' +
+    '<button class="search-btn" style="background:#dc2626;margin:0 0 10px" onclick="usForce()">🔒 تحديث إجباري للتطبيق</button>' +
+    '<button class="search-btn" style="background:#f59e0b;margin:0 0 10px" onclick="usNotify(\'all\')">📢 إرسال إشعار لكل الأعضاء (' + USERS.filter(u => u.pn).length + ' عندهم إشعارات)</button>' +
     '<input id="usSearch" class="search-input" style="margin-bottom:10px" placeholder="🔍 بحث بالاسم / التليفون / الإيميل" value="' + esc(USQ) + '" oninput="usFilter(this.value)">' +
     (USERS.map(u => {
     const on = u.on || {}, meta = [];
@@ -9388,6 +9434,7 @@ function renderUsers() {
     else if (u.lock === 1) meta.push('<span style="color:#f59e0b">🚫 ممنوع من التحميل</span>');
     const ls = (u.subs || []).slice(-1)[0];
     if (ls && ls.d >= 0) meta.push('<span>' + (ls.how === 'code' ? '🎟 فعّله بكود ' + esc(ls.c || '') : '👑 فعّله الأدمن') + ' · ' + new Date(ls.t * 1000).toISOString().slice(0, 10) + '</span>');
+    meta.push(u.pn ? '<span>🔔 ' + u.pn + ' جهاز بيستقبل إشعارات</span>' : '<span style="color:var(--mut)">🔕 مفيش جهاز مسجّل للإشعارات</span>');
     if (u.wp) meta.push('<span>👁 ' + esc(spName(u.wp)) + '</span>');
     if (u.dp) meta.push('<span>⬇ ' + esc(spName(u.dp)) + '</span>');
     const ct = [];
@@ -9402,7 +9449,7 @@ function renderUsers() {
       '<div class="uact">' + ub('#0d9488', u.name, 'usContact', '📇', 'بيانات التواصل') + ub('#7c3aed', u.name, 'usLim', '📲', 'الأجهزة') +
       ((u.susp || u.st) ? ub('#16a34a', u.name, 'usUnlock', '🔓', 'تشغيل') : '') +
       ub('#b45309', u.name, 'usPlan', '💎', 'الباقة') + ub('#64748b', u.name, 'usSubs', '📜', 'سجل الاشتراكات') + ub('#0ea5e9', u.name, 'usPerm', '🔒', 'الصلاحيات') +
-      ub('#475569', u.name, 'usPass', '🔑', 'كلمة المرور') + ub('var(--danger)', u.name, 'usDel', '🗑', 'حذف') + '</div></div>';
+      ub('#f59e0b', u.name, 'usNotify', '🔔', 'إرسال إشعار') + ub('#475569', u.name, 'usPass', '🔑', 'كلمة المرور') + ub('var(--danger)', u.name, 'usDel', '🗑', 'حذف') + '</div></div>';
   }).join('')
     || warn('مفيش مستخدمين. ضيف أول واحد.')) +
     '<input id="usName" class="search-input ltr" style="margin-top:10px" placeholder="اسم المستخدم (إنجليزي وأرقام)" autocapitalize="off" autocorrect="off">' +
@@ -9504,6 +9551,31 @@ function usFilter(v) {
     const t = c.dataset.q || '';
     c.style.display = (!q || t.includes(q) || (dg.length >= 3 && t.includes(dg))) ? '' : 'none';
   });
+}
+async function usForce() {
+  let cur = 0;
+  try { cur = (await (await fetch(API + '/appver', {cache: 'no-store'})).json()).min || 0; } catch (e) {}
+  const v = prompt('اكتب رقم أقل نسخة مسموحة (الرقم اللي بعد v في الشارة اللي تحت يسار التطبيق، أو رقم الـ run في GitHub Actions).\nأي عضو نسخته أقدم هتتقفل عليه الشاشة لحد ما يحدّث.\nاكتب 0 لإلغاء الإجبار.\nالحالي: ' + cur, String(cur || ''));
+  if (v === null) return;
+  const n = parseInt(v, 10);
+  if (isNaN(n) || n < 0) return alert('اكتب رقم صحيح');
+  if (n > 0 && !confirm('كل نسخة أقل من ' + n + ' هتتقفل لحد التحديث. متأكد؟')) return;
+  const {d} = await api('/settings', {method: 'POST', body: JSON.stringify({minv: n})});
+  if (d.error) alert(d.error); else toast(n ? 'اتفعّل التحديث الإجباري ✅ (أقل نسخة ' + n + ')' : 'اتلغى التحديث الإجباري');
+}
+async function usNotify(n) {
+  const all = n === 'all';
+  const body = prompt(all ? 'نص الإشعار لكل الأعضاء:' : 'نص الإشعار لـ ' + n + ':', '');
+  if (!body || body.trim().length < 2) return;
+  const title = prompt('عنوان الإشعار:', all ? 'TorFlix 📢' : 'رسالة من الأدمن 💬');
+  if (title === null) return;
+  if (all && !confirm('هيتبعت لكل الأعضاء. متأكد؟')) return;
+  toast('بيتبعت...');
+  try {
+    const {d} = await api('/users/notify', {method: 'POST', body: JSON.stringify({to: n, title: title.trim(), body: body.trim()})});
+    if (d.error) alert(d.error);
+    else alert('اتبعت ✅\nوصل لـ ' + d.reached + ' عضو من ' + d.users + ' (' + d.devices + ' جهاز)' + (d.reached < d.users ? '\nباقي الأعضاء ما سجّلوش جهاز (لازم يفتحوا التطبيق مرة بعد التحديث ويسمحوا بالإشعارات)' : ''));
+  } catch (e) { alert('مش قادر أوصل للسيرفر'); }
 }
 async function usContact(n) {
   const u = USERS.find(x => x.name === n) || {};
