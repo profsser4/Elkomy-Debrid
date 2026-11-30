@@ -1100,11 +1100,14 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <div class="pw"><input id="password" type="password" class="login-input" placeholder="كلمة المرور" autocomplete="current-password"><button type="button" class="eye" onclick="eye('password',this)">👁</button></div>
 <label style="display:block;margin-bottom:12px;color:var(--mut);font-size:14px"><input type="checkbox" id="remember"> تذكرني على الجهاز ده</label>
 <button class="login-btn" id="lgBtn" onclick="checkLogin()">دخول</button>
-<div class="llinks"><a id="lkUp" onclick="lTab('up')">حساب جديد بيوزر وباسورد</a></div>
+<div class="llinks"><a id="lkUp" onclick="lTab('up')">إنشاء حساب جديد</a></div>
 </div>
 
 <div id="lpUp" style="display:none">
-<p class="lhint">اختار اسم مستخدم وكلمة مرور وخلاص، من غير إيميل.</p>
+<p class="lhint">اكتب بياناتك علشان نعرفك ونفعّل لك الاشتراك بسرعة.</p>
+<input id="rgName" class="login-input" placeholder="الاسم (اختياري)" autocomplete="name" maxlength="40">
+<input id="rgPhone" type="tel" inputmode="tel" class="login-input" placeholder="رقم التليفون (01012345678)" autocomplete="tel" style="direction:ltr">
+<input id="rgEmail" type="email" class="login-input" placeholder="الإيميل" autocapitalize="off" autocorrect="off" autocomplete="email" style="direction:ltr">
 <input id="rgUser" class="login-input" placeholder="اسم المستخدم (إنجليزي)" autocapitalize="off" autocorrect="off" autocomplete="username">
 <div class="pw"><input id="rgPass" type="password" class="login-input" placeholder="كلمة المرور (6 حروف على الأقل)" autocomplete="new-password"><button type="button" class="eye" onclick="eye('rgPass',this)">👁</button></div>
 <button class="login-btn" id="rgGo" onclick="rgSubmit()">إنشاء الحساب</button>
@@ -1123,6 +1126,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <div id="pgrid" class="pgrid"></div>
 <button id="pmanage" class="fc" style="margin-top:26px;padding:10px 20px" onclick="toggleManage()">✏️ إدارة البروفايلات</button>
 <button class="fc" style="margin-top:12px" onclick="changePass()">🔑 تغيير / تحديد كلمة المرور</button>
+<button class="fc adm-no" style="margin-top:12px" onclick="openContact()">📇 بياناتي (التليفون والإيميل)</button>
 <button class="fc" style="margin-top:12px" onclick="logout()">🚪 خروج</button>
 </div>
 
@@ -2456,11 +2460,14 @@ async function lInit() {
 async function rgSubmit() {
   lErr('');
   const u = $('rgUser').value.trim().toLowerCase(), p = $('rgPass').value.trim();
+  const em = $('rgEmail').value.trim().toLowerCase(), ph = $('rgPhone').value.trim(), nm = $('rgName').value.trim();
+  if (ph.replace(/\D/g, '').length < 8) { lErr('اكتب رقم تليفون صحيح (مثال: 01012345678)'); return; }
+  if (!EML.test(em)) { lErr('اكتب إيميل صحيح'); return; }
   if (!/^[a-z0-9_.-]{3,20}$/.test(u)) { lErr('الاسم 3-20 حرف إنجليزي أو أرقام أو _ . -'); return; }
   if (p.length < 6) { lErr('كلمة المرور لازم 6 حروف على الأقل'); return; }
   lBusy('rgGo', true, 'جاري الإنشاء...');
   try {
-    const {r, j} = await lPost('/auth/register', {username: u, password: p, hp: $('rgHp').value});
+    const {r, j} = await lPost('/auth/register', {username: u, password: p, email: em, phone: ph, name: nm, hp: $('rgHp').value});
     if (r.ok && j.token) finishLogin(j, true);
     else if (r.status === 423) alert(j.error || 'الحساب موقوف. كلّم الأدمن.');
     else lErr(j.error || 'مقدرتش أنشئ الحساب');
@@ -2502,6 +2509,44 @@ async function codeVerify() {
   } catch (e) { lErr('مش قادر أوصل للسيرفر'); }
   finally { lBusy('lmGo', false); }
 }
+let CONTACT = {}, NEED_CONTACT = false;
+function openContact(auto) {
+  const old = $('ctBox'); if (old) old.remove();
+  const c = CONTACT || {};
+  const w = document.createElement('div');
+  w.id = 'ctBox';
+  w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
+  const inp = 'width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:15px;direction:ltr;text-align:right';
+  w.innerHTML = '<div style="background:var(--panel,#1e293b);color:#f8fafc;border-radius:16px;padding:20px;max-width:380px;width:100%;direction:rtl;max-height:90vh;overflow:auto">' +
+    '<h3 style="margin:0 0 6px">📇 بيانات التواصل</h3>' +
+    '<p style="color:#94a3b8;font-size:13px;line-height:1.7;margin:0 0 10px">' + (auto ? 'محتاجين رقم تليفونك وإيميلك علشان نعرفك ونفعّل لك الاشتراك. ' : '') + 'بياناتك بتظهر للأدمن بس.</p>' +
+    '<input id="ctName" placeholder="الاسم" maxlength="40" style="' + inp + ';direction:rtl" value="' + esc(c.nm || '') + '">' +
+    '<input id="ctPhone" type="tel" inputmode="tel" placeholder="رقم التليفون (01012345678)" style="' + inp + '" value="' + esc(c.ph || '') + '">' +
+    '<input id="ctEmail" type="email" placeholder="الإيميل" autocapitalize="off" style="' + inp + '" value="' + esc(c.em || '') + '">' +
+    '<p id="ctErr" style="color:#ef4444;font-size:13px;margin:6px 0;display:none"></p>' +
+    '<button id="ctSave" style="width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:var(--primary,#38bdf8);color:#04121f;font-weight:bold;font-size:15px;cursor:pointer" onclick="saveContact()">حفظ</button>' +
+    '<button style="width:100%;padding:10px;margin-top:8px;border:0;border-radius:10px;background:transparent;color:#94a3b8;font-size:14px;cursor:pointer" onclick="closeContact()">' + (auto ? 'لاحقًا' : 'إغلاق') + '</button></div>';
+  document.body.appendChild(w);
+}
+function closeContact() {
+  try { localStorage.setItem('cnag:' + UNAME, String(Date.now())); } catch (e) {}
+  const w = $('ctBox'); if (w) w.remove();
+}
+async function saveContact() {
+  const er = $('ctErr'), b = $('ctSave');
+  const body = {name: $('ctName').value.trim(), phone: $('ctPhone').value.trim(), email: $('ctEmail').value.trim().toLowerCase()};
+  const show = m => { er.textContent = m; er.style.display = 'block'; };
+  er.style.display = 'none';
+  if (body.phone.replace(/\D/g, '').length < 8) return show('اكتب رقم تليفون صحيح (مثال: 01012345678)');
+  if (!EML.test(body.email)) return show('اكتب إيميل صحيح');
+  b.disabled = true;
+  try {
+    const {r, d} = await api('/me/contact', {method: 'POST', body: JSON.stringify(body)});
+    if (r.ok && d.ok) { CONTACT = d.contact || {}; NEED_CONTACT = !!d.need_contact; const w = $('ctBox'); if (w) w.remove(); toast('اتحفظت بياناتك ✅'); }
+    else show(d.error || 'مقدرتش أحفظ البيانات');
+  } catch (e) { show('مش قادر أوصل للسيرفر'); }
+  finally { b.disabled = false; }
+}
 async function changePass() {
   const old = prompt('كلمة المرور الحالية\n(سيبها فاضية لو سجّلت بالتسجيل السريع ومعندكش كلمة مرور)', '');
   if (old === null) return;
@@ -2530,6 +2575,7 @@ function eye(id, b) {
 function applyRole() {
   try { renderPlanBar(); } catch (e) {}
   document.querySelectorAll('.adm').forEach(el => el.style.display = ROLE === 'admin' ? '' : 'none');
+  document.querySelectorAll('.adm-no').forEach(el => el.style.display = ROLE === 'admin' ? 'none' : '');
   const ac = $('advChk');
   if (ac) ac.checked = ADV();
 }
@@ -2544,10 +2590,16 @@ async function showMain() {
     LOCK = d.lock || 0; LOCK_MSG = d.lock_msg || '';
     PLAN = d.plan || {state: ROLE === 'admin' ? 'admin' : 'premium', until: 0, left: null};
     adSync(d.ad);
+    CONTACT = d.contact || {};
+    NEED_CONTACT = ROLE !== 'admin' && !!d.need_contact;
   } catch (e) { return alert('مش قادر أوصل للسيرفر'); }
   loadLocal();
   applyRole();
   const synced = await syncUD();
+  try {
+    const sk = 'cnag:' + UNAME, last = parseInt(localStorage.getItem(sk) || '0', 10);
+    if (NEED_CONTACT && Date.now() - last > 86400000) setTimeout(() => openContact(true), 1200);
+  } catch (e) {}
   const id = localStorage.getItem('pid:' + UNAME);
   if (id && UD.profiles[id] && !UD.profiles[id].del) enterProfile(id);
   else if (synced && !profList().length) {
@@ -9175,7 +9227,10 @@ function renderUsers() {
   const el = $('usBox');
   if (!el) return;
   const ub = (bg, n, fn, ic, lb) => '<button class="ub" style="background:' + bg + '" data-n="' + esc(n) + '" onclick="' + fn + '(this.dataset.n)"' + (lb ? ' aria-label="' + lb + '"' : '') + '>' + ic + '</button>';
-  el.innerHTML = (USERS.map(u => {
+  const withPh = USERS.filter(u => u.ph).length;
+  el.innerHTML = '<div style="color:var(--mut);font-size:12px;margin:0 0 8px">👥 ' + USERS.length + ' عضو · ' + withPh + ' برقم تليفون · ' + USERS.filter(u => u.em).length + ' بإيميل</div>' +
+    '<input id="usSearch" class="search-input" style="margin-bottom:10px" placeholder="🔍 بحث بالاسم / التليفون / الإيميل" value="' + esc(USQ) + '" oninput="usFilter(this.value)">' +
+    (USERS.map(u => {
     const on = u.on || {}, meta = [];
     if (u.lim) meta.push('<span>📺 ' + on.tv + '/' + u.lim.tv + '</span><span>📱 ' + on.app + '/' + u.lim.app + '</span><span>🌐 ' + on.web + '/' + u.lim.web + '</span>');
     if (u.susp) meta.push('<span style="color:#ef4444">⛔ موقوف (أجهزة زيادة)</span>');
@@ -9184,19 +9239,47 @@ function renderUsers() {
     else if (u.lock === 1) meta.push('<span style="color:#f59e0b">🚫 ممنوع من التحميل</span>');
     if (u.wp) meta.push('<span>👁 ' + esc(spName(u.wp)) + '</span>');
     if (u.dp) meta.push('<span>⬇ ' + esc(spName(u.dp)) + '</span>');
-    return '<div class="ucard"><div class="uhead"><span class="uname">👤 ' + esc(u.name) + '</span>' + usPlanTag(u) + '</div>' +
+    const ct = [];
+    if (u.nm) ct.push('<span>🏷 ' + esc(u.nm) + '</span>');
+    if (u.ph) ct.push('<a href="https://wa.me/' + esc(u.ph.replace(/\D/g, '')) + '" target="_blank" rel="noopener" style="color:#22c55e;direction:ltr;text-decoration:none">📱 ' + esc(u.ph) + '</a>');
+    if (u.em) ct.push('<span style="direction:ltr">✉️ ' + esc(u.em) + (u.ev ? ' ✅' : '') + '</span>');
+    if (!u.ph && !u.em) ct.push('<span style="color:#f59e0b">⚠️ مفيش بيانات تواصل</span>');
+    const q = [u.name, u.nm, u.em, u.ph, (u.ph || '').replace(/\D/g, '')].join(' ').toLowerCase();
+    return '<div class="ucard" data-q="' + esc(q) + '"><div class="uhead"><span class="uname">👤 ' + esc(u.name) + '</span>' + usPlanTag(u) + '</div>' +
+      '<div class="umeta">' + ct.join('') + '</div>' +
       (meta.length ? '<div class="umeta">' + meta.join('') + '</div>' : '') +
-      '<div class="uact">' + ub('#7c3aed', u.name, 'usLim', '📲', 'الأجهزة') +
+      '<div class="uact">' + ub('#0d9488', u.name, 'usContact', '📇', 'بيانات التواصل') + ub('#7c3aed', u.name, 'usLim', '📲', 'الأجهزة') +
       ((u.susp || u.st) ? ub('#16a34a', u.name, 'usUnlock', '🔓', 'تشغيل') : '') +
       ub('#b45309', u.name, 'usPlan', '💎', 'الباقة') + ub('#0ea5e9', u.name, 'usPerm', '🔒', 'الصلاحيات') +
       ub('#475569', u.name, 'usPass', '🔑', 'كلمة المرور') + ub('var(--danger)', u.name, 'usDel', '🗑', 'حذف') + '</div></div>';
   }).join('')
     || warn('مفيش مستخدمين. ضيف أول واحد.')) +
     '<input id="usName" class="search-input ltr" style="margin-top:10px" placeholder="اسم المستخدم (إنجليزي وأرقام)" autocapitalize="off" autocorrect="off">' +
+    '<input id="usPh" type="tel" class="search-input ltr" placeholder="رقم التليفون (اختياري)">' +
+    '<input id="usEm" type="email" class="search-input ltr" placeholder="الإيميل (اختياري)" autocapitalize="off">' +
     '<div class="pw"><input id="usPass" type="password" class="search-input ltr" placeholder="الباسورد"><button type="button" class="eye" onclick="eye(\'usPass\',this)">👁</button></div>' +
     '<button class="search-btn" onclick="usAdd(this)">➕ إضافة مستخدم</button>' +
     '<button class="search-btn" style="background:#475569;margin-top:8px" onclick="usExport()">💾 نسخة احتياطية للأعضاء (ملف JSON)</button>' +
     '<p style="color:var(--mut);font-size:12px">المستخدم بيدخل ويشاهد بحساباتك من غير ما يشوف المزوّدين أو مفاتيح الـ API أو إضافات Stremio. وكل مستخدم ليه بروفايلاته وسجل مشاهدته الخاص.</p>';
+  usFilter(USQ);
+}
+let USQ = '';
+function usFilter(v) {
+  USQ = String(v || '');
+  const q = USQ.trim().toLowerCase(), dg = q.replace(/\D/g, '');
+  document.querySelectorAll('#usBox .ucard').forEach(c => {
+    const t = c.dataset.q || '';
+    c.style.display = (!q || t.includes(q) || (dg.length >= 3 && t.includes(dg))) ? '' : 'none';
+  });
+}
+async function usContact(n) {
+  const u = USERS.find(x => x.name === n) || {};
+  const nm = prompt('الاسم لـ ' + n + ' (سيبه فاضي للمسح):', u.nm || ''); if (nm === null) return;
+  const ph = prompt('رقم التليفون (سيبه فاضي للمسح):', u.ph || ''); if (ph === null) return;
+  const em = prompt('الإيميل (سيبه فاضي للمسح):', u.em || ''); if (em === null) return;
+  const {d} = await api('/users/' + encodeURIComponent(n) + '/contact', {method: 'POST', body: JSON.stringify({name: nm.trim(), phone: ph.trim(), email: em.trim()})});
+  if (d.error) alert(d.error); else toast('اتحفظ ✅');
+  loadUsers();
 }
 async function usLim(n) {
   const u = USERS.find(x => x.name === n) || {}, l = u.lim || {tv: 1, app: 1, web: 1};
@@ -9217,7 +9300,7 @@ async function usUnlock(n) {
 async function usAdd(btn) {
   btn.disabled = true;
   try {
-    const {d} = await api('/users', {method: 'POST', body: JSON.stringify({username: $('usName').value, password: $('usPass').value})});
+    const {d} = await api('/users', {method: 'POST', body: JSON.stringify({username: $('usName').value, password: $('usPass').value, phone: $('usPh').value, email: $('usEm').value})});
     if (d.error) alert(d.error);
   } catch (e) { alert('مش قادر أوصل للسيرفر'); }
   loadUsers();
