@@ -3617,8 +3617,18 @@ function sdSeasonMark(n) {
 var ch = $('seas') ? $('seas').children : [], i;
 for (i = 0; i < ch.length; i++) ch[i].className = ch[i].className.replace(/ ?\bsel\b/g, '') + (ch[i]._n === n ? ' sel' : '');
 }
+function faKnown(t, id) { var m = lj('fa_own', {}); return m[(t === 'movie' ? 'movie' : 'tv') + ':' + id] || null; }
+function faKeep(t, id, f) {
+if (!f || !f.aid) return;
+var m = lj('fa_own', {}), k = (t === 'movie' ? 'movie' : 'tv') + ':' + id;
+if (m[k] && m[k].aid === f.aid) return;
+m[k] = {aid: f.aid, mid: f.mid || ''};
+var ks = Object.keys(m); if (ks.length > 800) delete m[ks[0]];
+sj('fa_own', m);
+}
 function siteDetails(type, id, np) {
-var fa = SX.fad || null; SX.fad = null;
+var fa = SX.fad || faKnown(type, id) || null; SX.fad = null;
+if (fa) faKeep(type, id, fa);   /* عمل تابع لإضافة aradeb: يفضل نتايج الإضافة بس مهما اتفتح منين */
 SE.eps = []; SX.szRun = (SX.szRun || 0) + 1; SX.szc = SX.szc || {};
 loadingDetail(np);
 api('/details?type=' + type + '&id=' + id, {timeout: 60000}, function (err, st, d) {
@@ -3698,14 +3708,14 @@ function sdVerRow(b, resolve) {
 var r = sdRow(b); r.className = 'brow vrow';
 var btn = addBtn(r, '⚙ تغيير النسخة', function () { resolve(function (sp) { if (!sp) return toast('مفيش حلقات متاحة'); sxPickVer(sp); }); }, 'vb');
 var chip = D.createElement('span'); chip.className = 'vsz'; chip.textContent = '⏳ بحسب حجم النسخة...'; r.appendChild(chip);
-function paint(c) { chip.textContent = c.t; chip.className = 'vsz ' + c.c; }
+function paint(c) { chip.textContent = c.t; chip.style.display = c.t ? '' : 'none'; chip.className = 'vsz ' + c.c; }
 resolve(function (sp) {
 if (!sp || (!sp.imdb && !sp.aid)) { chip.textContent = ''; return; }
 var key = 'v:' + sp.type + ':' + sp.id + ':' + (sp.s == null ? '' : sp.s + '-' + sp.e), c = SX.szc[key];
 if (c) return paint(c);
 sxVersions(sp, null, function (err, list) {
 var v = (!err && list) ? sxBest(list) : null;
-var res = v ? {t: '📦 ' + szs(v.size) + ' · ' + (qOf(v) !== 'أخرى' ? qOf(v) : (v.q || '')), c: 'ok'} : {t: '⚠️ مفيش نسخة فورية — دوس ⚙', c: 'bad'};
+var res = v ? {t: '📦 ' + szs(v.size) + ' · ' + (qOf(v) !== 'أخرى' ? qOf(v) : (v.q || '')), c: 'ok'} : {t: '', c: 'bad'};
 SX.szc[key] = res; paint(res);
 });
 });
@@ -3746,7 +3756,7 @@ cb(eps);
 function sdSizes(d, base, eps, n) {
 var run = SX.szRun, q = [], i = 0;
 eps.forEach(function (x) { if (!sxFuture(x) && (d.imdb || base.aid) && x._sz) q.push(x); });
-function paint(el, r) { el.textContent = r.t; el.className = 'sz ' + r.c; }
+function paint(el, r) { el.textContent = r.t; el.style.display = r.t ? '' : 'none'; el.className = 'sz ' + r.c; }
 function nx() {
 if (run !== SX.szRun) return;
 if (i >= q.length) return;
@@ -3758,7 +3768,7 @@ x._sz.textContent = '⏳ بحسب حجم النسخة...';
 sxVersions({type: 'tv', imdb: d.imdb, id: d.id, title: d.title, q: base.q, s: n, e: x.n, aid: base.aid, mid: base.mid}, null, function (err, list) {
 if (run !== SX.szRun) return;
 if (err && !list) { x._sz.textContent = '🔄 تعذّر حساب الحجم'; x._sz.className = 'sz bad'; i++; return setTimeout(nx, 200); }
-var v = list ? sxBest(list) : null, r = v ? {t: '📦 ' + szs(v.size) + ' · ' + (qOf(v) !== 'أخرى' ? qOf(v) : (v.q || '')), c: 'ok'} : {t: '⚠️ مفيش نسخة فورية — دوس ⚙', c: 'bad'};
+var v = list ? sxBest(list) : null, r = v ? {t: '📦 ' + szs(v.size) + ' · ' + (qOf(v) !== 'أخرى' ? qOf(v) : (v.q || '')), c: 'ok'} : {t: '', c: 'bad'};
 SX.szc[key] = r; paint(x._sz, r); i++; setTimeout(nx, 80);
 });
 }
@@ -3962,7 +3972,7 @@ sxVersions(sp, tok, function (err, list) {
 if (err) return sxFail(err, retry, sp);
 var v = sxBest(list);
 if (!v && sp.aid && list.length) v = list[0];   /* الإضافة: لو مفيش نسخة فورية نجرّب أحسن نتيجة منها بدل ما نفشل */
-if (!v) return sxFail('مفيش نسخة فورية متاحة دلوقتي. جرّب «اختيار النسخة».', retry, sp);
+if (!v) return sxFail('النسخة دي مش متاحة دلوقتي. جرّب «اختيار النسخة».', retry, sp);
 sxStartVer(sp, v, tok, retry);
 });
 }

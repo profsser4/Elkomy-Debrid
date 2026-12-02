@@ -5944,7 +5944,7 @@ function tvEp(n, e) {
     (!cur.imdb ? '<button class="mg" aria-label="تشغيل" onclick="go(' + n + ',' + e.n + ',true)">▶</button>' : '') + '</div></div>';
 }
 const TVSZ = {};
-function tvSzSet(el, t, cls) { if (!el) return; el.textContent = t; el.className = (el.classList.contains('tvsz') ? 'tvsz ' : 'sz ') + (cls || ''); }
+function tvSzSet(el, t, cls) { if (!el) return; el.textContent = t; el.style.display = t ? '' : 'none'; el.className = (el.classList.contains('tvsz') ? 'tvsz ' : 'sz ') + (cls || ''); }
 const SZC = {};   // كاش مشترك من السيرفر: "id:s" -> {t, m}
 async function szLoad(id, s) {
   const k = id + ':' + (s || 0);
@@ -5955,7 +5955,7 @@ async function szLoad(id, s) {
   return m;
 }
 function szShared(id, s, e) { const c = SZC[id + ':' + (s || 0)]; return c && c.m ? c.m[String(e || 0)] : null; }
-function szResult(h) { return h.n ? {t: '⚠️ مفيش نسخة فورية — اضغط ⚙ لاختيار نسخة', c: 'bad'} : {t: '📦 ' + fmtSize(h.z) + ' · ' + (h.q || ''), c: 'ok'}; }
+function szResult(h) { return h.n ? {t: '', c: 'bad'} : {t: '📦 ' + fmtSize(h.z) + ' · ' + (h.q || ''), c: 'ok'}; }
 function szSave(id, s, e, v) {
   try {
     const body = v && v.size > 0 ? {id: id, s: s || 0, e: e || 0, z: Math.round(v.size), q: String(qOf(v) || '').slice(0, 12)} : (v ? null : {id: id, s: s || 0, e: e || 0, n: 1});
@@ -5964,6 +5964,7 @@ function szSave(id, s, e, v) {
 }
 async function tvSize(el, s, e) {
   if (!cur || !el) return;
+  if (faOn()) { tvSzSet(el, '', ''); return; }   // عمل الإضافة: مفيش حساب من التورنت
   const id = cur.id, k = id + ':' + (s || 0) + ':' + (e || 0);
   if (TVSZ[k]) { tvSzSet(el, TVSZ[k].t, TVSZ[k].c); return; }
   try {                                                // الحلقة متضافة (📌) أو في المكتبة (📚): بتشتغل علطول، مفيش داعي نبحث
@@ -5974,7 +5975,7 @@ async function tvSize(el, s, e) {
   tvSzSet(el, '⏳ بحسب حجم النسخة...', 'wait');
   try {
     const v = await bestVer(s, e);
-    const r = v ? {t: '📦 ' + fmtSize(v.size) + ' · ' + qOf(v), c: 'ok'} : {t: '⚠️ مفيش نسخة فورية — اضغط ⚙ لاختيار نسخة', c: 'bad'};
+    const r = v ? {t: '📦 ' + fmtSize(v.size) + ' · ' + qOf(v), c: 'ok'} : {t: '', c: 'bad'};
     TVSZ[k] = r;
     szSave(id, s, e, v);                               // نسجّلها للباقي
     if (cur && cur.id === id) tvSzSet(el, r.t, r.c);
@@ -6060,6 +6061,7 @@ function useAlt(n) {
   searchTorrents();
 }
 function go(s, e, auto, skipSt, skipNew) {
+  if (faOn()) return stGo(s, e, auto);   // عمل تابع لإضافة (aradeb): نتايج الإضافة بس، مفيش تورنت أبداً
   if (auto && noWatch()) return;
   if (auto && s != null && e != null && cur && cur.id && smapSpec(cur.id, s, e)) {
     smapTry({title: cur.title || cur.name, poster: cur.poster, year: cur.year, type: 'tv', tmdb: cur.id, imdb: cur.imdb || '', qn: cur.qname || ''}, s, e);
@@ -6364,7 +6366,7 @@ async function markCached() {
       const i = shown.indexOf(g);
       if (i >= 0) pullTorrent(i);
     } else {
-      $('torrentResults').insertAdjacentHTML('afterbegin', warn('مفيش نسخة فورية للحلقة التالية، اختار نسخة بنفسك.'));
+      $('torrentResults').insertAdjacentHTML('afterbegin', warn('اختار نسخة الحلقة التالية بنفسك.'));
     }
   }
 }
@@ -7528,8 +7530,8 @@ async function smapFillSeries(id, force) {
   } catch (er) {}
   SMAP_BUSY[id] = 0;
   if (!capped) SMAP_LAST[id] = Date.now();
-  smapSt(added ? '✅ اتضافت ' + added + ' حلقة تلقائي' + (left ? ' · ' + left + ' لسه مالقتش لهم نسخة فورية (هحاول تاني لوحدي)' : '') :
-    (left ? '⏳ ' + left + ' حلقة لسه مالقتش لهم نسخة فورية — هتتضاف لوحدها أول ما تنزل' : ''));
+  smapSt(added ? '✅ اتضافت ' + added + ' حلقة تلقائي' + (left ? ' · ' + left + ' لسه مالقتش لهم نسخة (هحاول تاني لوحدي)' : '') :
+    (left ? '⏳ ' + left + ' حلقة لسه مالقتش لهم نسخة — هتتضاف لوحدها أول ما تنزل' : ''));
   if (added && $('eps') && cur && cur.id === id) {
     const t = document.querySelector('.tab.on');
     if (t) loadSeason(+String(t.id).replace('tab', ''));
@@ -10805,7 +10807,6 @@ function renderVP() {
       qs.map(k => '<button class="vsg' + (VER.qf === k ? ' on' : '') + '" onclick="VER.qf=\'' + k + '\';renderVP()">' + qn(k) + '<b>' + cnt[k] + '</b></button>').join('') + '</div>';
     if (fast.length) h += '<div class="vsplit"><button class="vsp" onclick="playVersion(' + all.indexOf(fast[0]) + ')">' + IC('play') + 'تشغيل الأفضل</button>' +
       '<button class="vsd" aria-label="تحميل الأفضل" onclick="dlVersion(' + all.indexOf(fast[0]) + ')">' + IC('dl') + '</button></div>';
-    else h += warn('مفيش نسخة فورية. تقدر تسحب نسخة (هتاخد وقت).');
     if (VER.hid) h += '<button class="fc' + (VER.mis ? ' on' : '') + '" style="margin:0 0 10px" onclick="toggleMis()">' + (VER.mis ? 'إخفاء النسخ غير المطابقة للاسم' : 'عرض نسخ باسم مختلف (' + VER.hid + ' مخفية)') + '</button>';
     h += fast.map(v => verRow(v, all.indexOf(v), v === fast[0])).join('');
     if (slow.length) {
@@ -11238,7 +11239,7 @@ async function quickDownload(s, e) {
   let v = null;
   try { v = await bestVer(s, e); } catch (x) {}
   if (!v) {
-    $('results').innerHTML = warn('مفيش نسخة فورية متاحة دلوقتي. افتح «اختيار الجودة» وجرّب نسخة تانية.') +
+    $('results').innerHTML = warn('النسخة دي مش متاحة دلوقتي. افتح «اختيار الجودة» وجرّب نسخة تانية.') +
       '<button class="search-btn" style="margin-top:8px" onclick="playOpen(' + (s ? s + ',' + (e || 1) : '') + ')">⚙ اختيار الجودة</button>';
     return null;
   }
@@ -12239,7 +12240,7 @@ async function resumeAlt(key) {
   $('results').innerHTML = pend('بدوّر على نسخة بديلة...');
   let v = null;
   try { v = await altVersion(it, it.vh || it.ref); } catch (x) {}
-  if (!v) { $('results').innerHTML = warn('مفيش نسخة بديلة فورية دلوقتي. افتح الفيلم واختار نسخة بنفسك.'); return null; }
+  if (!v) { $('results').innerHTML = warn('مفيش نسخة بديلة دلوقتي. افتح الفيلم واختار نسخة بنفسك.'); return null; }
   return startPlay(specOf(v), 'watch');
 }
 async function tryNextVersion() {
@@ -14919,13 +14920,26 @@ function stOnly(aid, s, e) {
 }
 function faAttr(t) { return t && t.aid ? ' data-aid="' + esc(t.aid) + '" data-mid="' + esc(t.mid || '') + '"' : ''; }
 function faSet(el) { const d = el.dataset || {}; FAD = d.aid ? {aid: d.aid, mid: d.mid || '', pend: true} : null; }
+// أعمال إضافة aradeb (TMDB بس): بنفتكرها عشان تفضل «نتايج الإضافة بس» مهما اتفتحت منين
+function faKnown(t, i) { try { return (JSON.parse(localStorage.getItem('fa_own') || '{}'))[t + ':' + i] || null; } catch (x) { return null; } }
+function faKeep(t, i, f) {
+  try {
+    if (!f || !f.aid) return;
+    const m = JSON.parse(localStorage.getItem('fa_own') || '{}'), k = t + ':' + i;
+    if (m[k] && m[k].aid === f.aid) return;
+    m[k] = {aid: f.aid, mid: f.mid || ''};
+    const ks = Object.keys(m); if (ks.length > 800) delete m[ks[0]];
+    localStorage.setItem('fa_own', JSON.stringify(m));
+  } catch (x) {}
+}
 function faOn() { return !!(FAD && !FAD.pend && cur && FAD.type === cur.type && String(FAD.id) === String(cur.id)); }
 function faQS() { return faOn() ? '&aid=' + encodeURIComponent(FAD.aid) + (FAD.mid ? '&mid=' + encodeURIComponent(FAD.mid) : '') : ''; }
 (function () {
   const od = window.openDetails;
   if (typeof od !== 'function') return;
   window.openDetails = function (t, i) {
-    if (FAD && FAD.pend) { FAD.pend = false; FAD.type = t; FAD.id = i; } else FAD = null;
+    if (FAD && FAD.pend) { FAD.pend = false; FAD.type = t; FAD.id = i; faKeep(t, i, FAD); }
+    else { const k = faKnown(t, i); FAD = k ? {aid: k.aid, mid: k.mid || '', type: t, id: i} : null; }
     return od.apply(this, arguments);
   };
 })();
