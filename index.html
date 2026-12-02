@@ -6029,7 +6029,8 @@ async function loadSeason(n) {
     if (d.error) return b.innerHTML = warn(d.error);
     await smapLoad(cur.id);
     if (my !== sReq) return;
-    b.innerHTML = (smapKeys(SMAP[cur.id]).length ? '<p style="margin:0 0 10px;color:#38bdf8;font-size:13px">📌 المسلسل متضاف للكل: ' + smapKeys(SMAP[cur.id]).length + ' حلقة بتشتغل ورا بعض</p>' : '') + (!faOn() && !isTv() && (ADV() || !cur.imdb) ? '<button class="search-btn btn-blue" style="margin-bottom:10px" onclick="go(' + n + ')">📦 الموسم ' + n + ' كامل</button>' : '') +
+    { const today = new Date().toISOString().slice(0, 10); SEPS[n] = d.episodes.filter(e => !(e.date && e.date > today)).map(e => e.n); }
+    b.innerHTML = dlSeasonBtn(n) + (smapKeys(SMAP[cur.id]).length ? '<p style="margin:0 0 10px;color:#38bdf8;font-size:13px">📌 المسلسل متضاف للكل: ' + smapKeys(SMAP[cur.id]).length + ' حلقة بتشتغل ورا بعض</p>' : '') + (!faOn() && !isTv() && (ADV() || !cur.imdb) ? '<button class="search-btn btn-blue" style="margin-bottom:10px" onclick="go(' + n + ')">📦 الموسم ' + n + ' كامل</button>' : '') +
       (!isTv() && ROLE === 'admin' && cur.imdb ? '<button class="search-btn" style="margin-bottom:10px;background:#0ea5e9" onclick="playOpen(' + n + ',1)">📌 ضيف الموسم ' + n + ' كله (اختار نسخة)</button>' : '') +
       d.episodes.map(e => isTv() ? tvEp(n, e) : isPh() ? nfEp(n, e) : '<div class="ep ept tve" data-s="' + n + '" data-e="' + e.n + '">' +
         (e.still ? '<img ' + lzA(e.still) + ' alt="">' : '') +
@@ -14942,6 +14943,78 @@ async function stDirect(s, e, mode, soft) {
   }
   return true;
 }
+// ===== تحميل الموسم كله: كل حلقة بنفس مصدر التشغيل (📌 المضاف للكل ← مكتبتك ← الإضافة العربي ← أحسن نسخة) =====
+const SEPS = {};
+let DLS = {links: []};
+function dlSeasonBtn(n) {
+  if (isTv() || !cur || cur.type !== 'tv' || !(SEPS[n] || []).length) return '';
+  return '<button class="search-btn" style="margin-bottom:10px;background:#16a34a" onclick="dlSeason(' + n + ')">⬇ تحميل الموسم ' + n + ' كله (' + SEPS[n].length + ' حلقة)</button>';
+}
+async function dlSpecFor(s, e) {
+  const sm = smapSpec(cur.id, s, e);
+  if (sm) return Object.assign({}, sm, {s: s, e: e, slow: false});
+  const aid = faOn() ? FAD.aid : AR_AID;
+  if (aid) {
+    try {
+      const rr = await api('/stremio/streams?type=tv&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id + '&aid=' + encodeURIComponent(aid) + '&s=' + s + '&e=' + e);
+      const v = ((rr.d && rr.d.results) || []).find(x => (x.ref || x.hash) && !(x.size > 0 && x.size < 3e6));
+      if (v) return {hash: v.hash || '', ref: v.hash ? '' : v.ref, name: v.title, size: v.size, s: s, e: e, slow: false};
+    } catch (x) {}
+    if (faOn()) return null;   // عمل الإضافة: مفيش تورنت
+  }
+  const v = await bestVer(s, e);
+  return v ? Object.assign(specOf(v), {s: s, e: e, slow: false}) : null;
+}
+async function dlSeason(s) {
+  if (noDl() || !cur || cur.type !== 'tv') return;
+  const eps = (SEPS[s] || []).slice();
+  if (!eps.length) return toast('مفيش حلقات للموسم ده', true);
+  if (!confirm('تحميل ' + eps.length + ' حلقة من الموسم ' + s + '؟ (بتتجهّز وتتحمّل ورا بعض)')) return;
+  const tmdb = cur.id, links = [], fail = [], isA = !!window.AndroidPlayer;
+  let ok = 0;
+  for (let i = 0; i < eps.length; i++) {
+    if (!cur || cur.id !== tmdb) break;   // خرج من المسلسل
+    const e = eps[i];
+    $('results').innerHTML = pend('بجهّز الحلقة ' + e + ' (' + (i + 1) + ' من ' + eps.length + ')...');
+    scrollToResults();
+    let d = null, spec = null, src = '';
+    try {
+      const lh = libFor(cur, s, e);
+      if (lh) {
+        const c = await clibResolve(lh.id, lh.kind === 'tv' ? s : null, lh.kind === 'tv' ? e : null, [], 'download');
+        if (c && c.d && !c.d.pack && (c.d.direct || c.d.direct_link)) {
+          d = Object.assign({}, c.d, {direct: c.d.direct || c.d.direct_link});
+          src = JSON.stringify({k: 'clib', id: lh.id, s: lh.kind === 'tv' ? s : null, e: lh.kind === 'tv' ? e : null});
+        }
+      }
+      if (!d) {
+        spec = await dlSpecFor(s, e);
+        if (spec) { d = await startPlay(spec, 'download'); if (d) src = JSON.stringify({k: 'spec', spec: spec}); }
+      }
+    } catch (x) { d = null; }
+    if (!d || !d.direct) { fail.push(e); continue; }
+    const nm = dlNm(d.name || 'video.mkv', s, e);
+    if (isA) dlStart(d.direct, nm, src);
+    else links.push({e: e, u: d.direct, n: nm});
+    ok++;
+    await sleep(isA ? 600 : 0);
+  }
+  DLS = {links: links};
+  const failTxt = fail.length ? warn('مقدرتش أجهّز حلقات: ' + fail.join('، ') + '. جرّبها لوحدها من «⬇ تحميل» على الحلقة.') : '';
+  if (isA) {
+    $('results').innerHTML = '<div class="result-card"><h3 style="margin:0 0 10px;color:var(--success)">⬇️ بدأ تحميل ' + ok + ' حلقة من الموسم ' + s + '</h3><p style="margin:0">متابعة التحميل من شاشة التحميلات.</p></div>' + failTxt;
+  } else {
+    $('results').innerHTML = '<div class="result-card"><h3 style="margin:0 0 10px;color:var(--success)">⬇️ الموسم ' + s + ': جاهز ' + ok + ' من ' + eps.length + ' حلقة</h3>' +
+      (links.length ? '<button class="btn-download" style="width:100%;border:none;cursor:pointer" onclick="dlSeasonGo()">⬇️ حمّل الكل ورا بعض</button>' +
+        '<button class="fc" style="margin-top:8px;width:100%" onclick="dlSeasonCopy()">📋 انسخ كل الروابط (لـ IDM / ADM)</button>' +
+        '<div style="margin-top:10px;text-align:right;max-height:260px;overflow:auto">' + links.map(x => '<div style="padding:4px 0"><a href="' + escUrl(x.u) + '" target="_blank" rel="noopener" style="color:#5eead4">' + esc(x.n) + '</a></div>').join('') + '</div>' : '') +
+      '</div>' + failTxt;
+  }
+  scrollToResults();
+}
+function dlSeasonGo() { DLS.links.forEach((x, i) => setTimeout(() => ivDownload(x.u, x.n), i * 500)); }
+function dlSeasonCopy() { ruCopy(DLS.links.map(x => x.u).join('\n')); }
+
 // أي مسلسل/فيلم (من بحث أو أي مكان) يعدّي على الإضافة العربي الأول، ولو مش موجود فيها يكمّل على باقي المصادر والتورنت
 async function arFirst(s, e, mode) {
   if (!AR_AID || faOn() || !cur || (!cur.imdb && !cur.id)) return false;
