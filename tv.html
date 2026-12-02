@@ -3617,7 +3617,11 @@ function sdSeasonMark(n) {
 var ch = $('seas') ? $('seas').children : [], i;
 for (i = 0; i < ch.length; i++) ch[i].className = ch[i].className.replace(/ ?\bsel\b/g, '') + (ch[i]._n === n ? ' sel' : '');
 }
-function faKnown(t, id) { var m = lj('fa_own', {}); return m[(t === 'movie' ? 'movie' : 'tv') + ':' + id] || null; }
+function abLoad(cb) {
+SX.bindT = Date.now();
+api('/addon/binds', {timeout: 15000}, function (e, st, d) { if (!e && st === 200 && d) { if (d.binds) SX.binds = d.binds; if (d.ar !== undefined) SX.ar = d.ar || ''; } if (cb) cb(); });
+}
+function faKnown(t, id) { var k = (t === 'movie' ? 'movie' : 'tv') + ':' + id, b = (SX.binds || {})[k]; if (b) return {aid: b.aid, mid: b.mid || ''}; var m = lj('fa_own', {}); return m[k] || null; }
 function faKeep(t, id, f) {
 if (!f || !f.aid) return;
 var m = lj('fa_own', {}), k = (t === 'movie' ? 'movie' : 'tv') + ':' + id;
@@ -3627,6 +3631,8 @@ var ks = Object.keys(m); if (ks.length > 800) delete m[ks[0]];
 sj('fa_own', m);
 }
 function siteDetails(type, id, np) {
+if (!SX.bindT) return abLoad(function () { siteDetails(type, id, np); });   /* الربط من السيرفر لازم يتحمّل الأول */
+if (Date.now() - SX.bindT > 300000) abLoad();
 var fa = SX.fad || faKnown(type, id) || null; SX.fad = null;
 if (fa) faKeep(type, id, fa);   /* عمل تابع لإضافة aradeb: يفضل نتايج الإضافة بس مهما اتفتح منين */
 SE.eps = []; SX.szRun = (SX.szRun || 0) + 1; SX.szc = SX.szc || {};
@@ -3915,8 +3921,19 @@ fin2(set);
 });
 });
 }
+/* أي مسلسل/فيلم يعدّي على الإضافة العربي الأول، ولو مفيش نتايج يكمّل على باقي المصادر والتورنت */
 function sxVersions(sp, tok, cb) {
 if (sp && sp.aid) return sxAddonVersions(sp, tok, cb);
+if (sp && SX.ar && sp.id) {
+var spa = {}, k; for (k in sp) spa[k] = sp[k]; spa.aid = SX.ar; spa.mid = '';
+return sxAddonVersions(spa, tok, function (err, list) {
+if (!err && list && list.length) return cb(null, list);
+sxVersionsT(sp, tok, cb);
+});
+}
+return sxVersionsT(sp, tok, cb);
+}
+function sxVersionsT(sp, tok, cb) {
 var q = '/play/versions?type=' + sp.type + '&imdb=' + enc(sp.imdb) + '&tmdb=' + sp.id + '&q=' + enc(sp.q || sp.title || '') + (sp.s != null ? '&s=' + sp.s + '&e=' + (sp.e || 1) : '');
 api(q, {timeout: 90000}, function (err, st, d) {
 if (tok != null && !sxAlive(tok)) return;

@@ -3197,7 +3197,7 @@ async function openDetails(type, id) {
       '<div class="lbl">طاقم العمل</div>' + chips(d.cast, true) + cb +
       '<button class="search-btn" style="background:#334155;margin-bottom:10px" onclick="openTrailer(\'' + d.type + '\',' + d.id + ')">🎬 التريلر</button>' +
       '<button class="search-btn" id="listBtn" style="background:#475569;margin-bottom:10px" onclick="toggleList()">' + listLabel() + '</button>' +
-      (ROLE === 'admin' ? '<button class="search-btn" style="background:#0f766e;margin-bottom:10px" onclick="libAddFromCur()">📚 ' + (libFor(d) ? 'عدّل رابط المكتبة' : 'ضيف رابط في المكتبة') + '</button>' : '') +
+      (ROLE === 'admin' ? '<button class="search-btn" style="background:#0f766e;margin-bottom:10px" onclick="libAddFromCur()">📚 ' + (libFor(d) ? 'عدّل رابط المكتبة' : 'ضيف رابط في المكتبة') + '</button>' : '') + abindBtn(d) +
       (d.type === 'tv' ? '<p style="color:var(--mut);font-size:12px;margin:-4px 0 10px">لو ضفته لقائمتي بيجيلك إشعار لما ينزل منه حلقة جديدة (فعّل 🔔 من فوق).</p>' + autoToggleHTML() : '');
     }
     let playBlock = '';
@@ -3227,7 +3227,7 @@ async function openDetails(type, id) {
         '<button class="nfa" onclick="openTrailer(\'' + d.type + '\',' + d.id + ')">' + NFI.film + '<span>التريلر</span></button>' +
         '<button class="nfa" onclick="nfShare()">' + NFI.share + '<span>مشاركة</span></button>' +
         '<button class="nfa" id="nfSubBtn" onclick="nfSubToggle()">' + nfSubHTML() + '</button></div>' +
-        (ROLE === 'admin' ? '<button class="search-btn" style="background:#0f766e;margin-bottom:10px" onclick="libAddFromCur()">📚 ' + (libFor(d) ? 'عدّل رابط المكتبة' : 'ضيف رابط في المكتبة') + '</button>' : '') +
+        (ROLE === 'admin' ? '<button class="search-btn" style="background:#0f766e;margin-bottom:10px" onclick="libAddFromCur()">📚 ' + (libFor(d) ? 'عدّل رابط المكتبة' : 'ضيف رابط في المكتبة') + '</button>' : '') + abindBtn(d) +
         (d.type === 'tv' ? autoToggleHTML() : '') +
         '<div class="nftabs">' + (d.type === 'tv' ? '<button class="on">الحلقات</button>' : '') + '<button onclick="var r=document.getElementById(\'relBox\');if(r)r.scrollIntoView({behavior:\'smooth\'})">المزيد من العناوين المشابهة</button></div>';
     }
@@ -6060,13 +6060,14 @@ function useAlt(n) {
   $('torrentQuery').value = buildQ(n);
   searchTorrents();
 }
-function go(s, e, auto, skipSt, skipNew) {
+function go(s, e, auto, skipSt, skipNew, arDone) {
   if (faOn()) return stGo(s, e, auto);   // عمل تابع لإضافة (aradeb): نتايج الإضافة بس، مفيش تورنت أبداً
   if (auto && noWatch()) return;
   if (auto && s != null && e != null && cur && cur.id && smapSpec(cur.id, s, e)) {
     smapTry({title: cur.title || cur.name, poster: cur.poster, year: cur.year, type: 'tv', tmdb: cur.id, imdb: cur.imdb || '', qn: cur.qname || ''}, s, e);
     return;
   }
+  if (auto && !skipSt && !arDone && AR_AID && !faOn() && cur && (cur.id || cur.imdb)) return arFirst(s, e, 'play').then(ok => ok || go(s, e, auto, skipSt, skipNew, true));   // العربي الأول
   if (auto && !skipSt && (ST.n > 0 || ROLE !== 'admin') && cur && (cur.id || cur.imdb)) return stGo(s, e, true);   // TMDB أول وأساسي: إضافات TMDB الأول
   if (auto && !skipNew && cur && cur.imdb) return playBest(s, e);   // مسار IMDb بقى احتياطي بعد TMDB
   want = s ? {s: s, e: e || null} : null;
@@ -10673,6 +10674,21 @@ async function fetchVersions(s, e) {
     });
     vs = [...seen.values()];
   }
+  // الإضافة العربي الأول في قايمة النسخ كمان (نسخها بتتعلّم _ar وبتطلع فوق كل التورنت)
+  if (AR_AID && !faOn() && cur) {
+    try {
+      const rr = await api('/stremio/streams?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id +
+        '&aid=' + encodeURIComponent(AR_AID) + (s ? '&s=' + s + '&e=' + (e || 1) : ''));
+      const have = new Map(vs.filter(v => v.hash).map(v => [String(v.hash).toLowerCase(), v]));
+      const ar = [];
+      for (const x of ((rr.d && rr.d.results) || [])) {
+        const h = String(x.hash || '').toLowerCase();
+        if (h && have.has(h)) { Object.assign(have.get(h), {_ar: true, _pin: true}); continue; }
+        ar.push(Object.assign({}, x, {instant: !!(x.ref || x.cached), _ar: true, _pin: true}));
+      }
+      vs = ar.concat(vs);
+    } catch (x) {}
+  }
   // مشاهدة من AllDebrid: النسخ اللي عنده كاش تتحسب فورية (السيرفر بيفحص TorBox بس)
   if (DBP.prov('watch') === 'ad') {
     const hs = vs.filter(v => v.hash).map(v => v.hash);
@@ -10766,7 +10782,7 @@ function verRow(v, i, best) {
     '<div class="vi"><div class="vsz">' + fmtSize(v.size) + dub +
     (best ? '<span class="badge" style="background:#3a1620;color:#ffb3c1">⭐ الأفضل</span>' : '') +
     (v._mis ? '<span class="badge" style="background:#3a2a10;color:#fcd34d">⚠️ اسم مختلف</span>' : '') +
-    (v._pin ? '<span class="badge" style="background:#10321f;color:#86efac">📌 مثبّتة للمسلسل</span>' : '') +
+    (v._ar ? '<span class="badge" style="background:#10321f;color:#86efac">🇪🇬 الإضافة العربي</span>' : v._pin ? '<span class="badge" style="background:#10321f;color:#86efac">📌 مثبّتة للمسلسل</span>' : '') +
     (v.instant ? '' : '<span class="badge" style="background:#3a2a10;color:#fcd34d">⏳ بطيء</span>') +
     ((v.risky && !v.hash && !window.AndroidPlayer) ? '<span class="badge" style="background:#3a1620;color:#fca5a5">⚠️ الصوت ممكن مايشتغلش</span>' : '') +
     (v.seeders ? '<span class="badge" style="background:#1f1f2c;color:#9a9aab">🌱 ' + v.seeders + '</span>' : '') + '</div>' +
@@ -11170,7 +11186,7 @@ async function playBest(s, e) {
   } catch (x) {}
   let list = [];
   try { list = await fetchVersions(VER.s, VER.e); } catch (x) {}
-  const all0 = list.filter(v => v.instant && !FAILED.has(v.hash || v.ref));
+  const all0 = list.filter(v => v.instant && !FAILED.has(v.hash || v.ref) && !(v.size > 0 && v.size < 3e6));
   const okv = all0.filter(v => v.hash || !(v.risky || /2160|4K/i.test(v.q)));
   const ranked = okv.length ? okv : all0;
   // 3 نسخ تورنت فوري + 3 نسخ Stremio بالترتيب (عشان لو روابط Stremio ميتة، نسخ التورنت الشغالة تتجرّب)
@@ -11202,7 +11218,8 @@ async function quickPlay(s, e) {
     if (!cur.imdb) return go(s, e, true, true, true);
   }
   if (s != null && e != null && cur && cur.id && smapSpec(cur.id, s, e)) return go(s, e, true);   // حلقة مضافة للسلسلة: بتتشغّل بنفس طريقتها
-  if (cur && !cur.imdb) return go(s, e, true);   // عمل من غير IMDb: بحث تورنت بالاسم وتشغيل أحسن نتيجة تلقائي
+  if (await arFirst(s, e, 'play')) return;   // الإضافة العربي الأول
+  if (cur && !cur.imdb) return go(s, e, true, false, false, true);   // عمل من غير IMDb: بحث تورنت بالاسم وتشغيل أحسن نتيجة تلقائي
   if (!window.AndroidPlayer) return playBest(s, e);
   return nativeWrap(() => playBest(s, e));
 }
@@ -11211,7 +11228,7 @@ async function bestVer(s, e) {
   VER.e = s ? (e || 1) : null;
   want = s ? {s: s, e: e || null} : null;
   const list = await fetchVersions(VER.s, VER.e);
-  const all0 = list.filter(v => v.instant && !FAILED.has(v.hash || v.ref));
+  const all0 = list.filter(v => v.instant && !FAILED.has(v.hash || v.ref) && !(v.size > 0 && v.size < 3e6));
   const okv = all0.filter(v => v.hash || !(v.risky || /2160|4K/i.test(v.q)));
   return (okv.length ? okv : all0)[0] || null;
 }
@@ -11230,6 +11247,7 @@ async function quickDownload(s, e) {
     toast('رابط المكتبة ماشتغلش، بحوّل على التورنت...');
     if (!cur.imdb) { try { pgBack(); } catch (x) {} return go(s, e); }
   }
+  if (await arFirst(s, e, 'dl')) return;   // الإضافة العربي الأول
   if (cur && !cur.imdb && stOK()) return stDirect(s, e, 'dl');   // من غير IMDb: تحميل مباشر من إضافات TMDB
   if (cur && !cur.imdb) { try { await Promise.race([resolveImdb(cur), sleep(6000)]); } catch (x) {} }
   if (!cur) return;
@@ -14882,28 +14900,29 @@ let FAD = null;
 // إضافات عربي/مدبلج/مترجم: زرار مستقل بيعرض نتايج الإضافة دي بس (من غير تورنت ولا إضافات تانية)
 function arAddonItems() { return (ST.items || []).filter(a => a.stream && /arab|aradeb|عرب|subscene|دبل|ترجم/i.test(a.name + ' ' + (a.base || ''))); }
 // تشغيل/تحميل مباشر من نتايج الإضافة (من غير ما تفتح قايمة ولا تنزّل الصفحة): بيختار أحسن نسخة لوحده
-async function stDirect(s, e, mode) {
-  if (!cur || (!cur.imdb && !cur.id)) return;
-  if (mode === 'dl' ? noDl() : noWatch()) return;
-  toast(mode === 'dl' ? '⬇️ بجهّز التحميل...' : '▶️ بجهّز التشغيل...');
+async function stDirect(s, e, mode, soft) {
+  if (!cur || (!cur.imdb && !cur.id)) return false;
+  if (mode === 'dl' ? noDl() : noWatch()) return !!soft;
+  toast(soft ? '🔎 بدوّر في الإضافة العربي الأول...' : (mode === 'dl' ? '⬇️ بجهّز التحميل...' : '▶️ بجهّز التشغيل...'));
   const my = ++seq;
   want = s ? {s: s, e: e || null} : null;
   let d;
   try {
-    d = (await api('/stremio/streams?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id + faQS() +
+    d = (await api('/stremio/streams?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id +
+      (soft ? '&aid=' + encodeURIComponent(AR_AID) : faQS()) +
       (want ? '&s=' + want.s + '&e=' + (want.e || 1) : ''))).d;
-  } catch (x) { toast('❌ تعذّر الاتصال بالإضافة', true); return; }
-  if (my !== seq) return;
+  } catch (x) { if (soft) return false; toast('❌ تعذّر الاتصال بالإضافة', true); return; }
+  if (my !== seq) return !!soft;
   const all = (d && d.results) || [];
-  if (!all.length) { toast('❌ ' + ((d && d.error) || 'الإضافة مرجعتش نتايج للحلقة دي'), true); return; }
+  if (!all.length) { if (soft) return false; toast('❌ ' + ((d && d.error) || 'الإضافة مرجعتش نتايج للحلقة دي'), true); return; }
   let list = all.filter(wantOK);
   if (!list.length) list = all.filter(t => !info(t.title).pack);
   if (!list.length) list = all;
   torrents = all; STREP = d.report || [];
   const ready = list.filter(x => x.ref || x.cached);
   const best = bestOf(ready.length ? ready : list);
-  if (!best) { toast('❌ مفيش نسخة مناسبة', true); return; }
-  if (mode !== 'dl') { shown = [best]; return pullTorrent(0); }
+  if (!best) { if (soft) return false; toast('❌ مفيش نسخة مناسبة', true); return; }
+  if (mode !== 'dl') { shown = [best]; await pullTorrent(0); return true; }
   const spec = best.ref ? {ref: best.ref, name: best.title, size: best.size, s: s != null ? s : null, e: e != null ? e : null}
     : {hash: best.hash, name: best.title, slow: true, s: s != null ? s : null, e: e != null ? e : null};
   const r = await startPlay(spec, 'download');
@@ -14912,6 +14931,12 @@ async function stDirect(s, e, mode) {
       {fname: r.name || '', url: r.direct, hls: '', resume: 0, sub: null, subx: '', subOff: false});
     await dlAuto(r, spec);
   }
+  return true;
+}
+// أي مسلسل/فيلم (من بحث أو أي مكان) يعدّي على الإضافة العربي الأول، ولو مش موجود فيها يكمّل على باقي المصادر والتورنت
+async function arFirst(s, e, mode) {
+  if (!AR_AID || faOn() || !cur || (!cur.imdb && !cur.id)) return false;
+  try { return !!(await stDirect(s, e, mode, true)); } catch (x) { return false; }
 }
 function stOnly(aid, s, e) {
   if (!cur) return;
@@ -14920,6 +14945,40 @@ function stOnly(aid, s, e) {
 }
 function faAttr(t) { return t && t.aid ? ' data-aid="' + esc(t.aid) + '" data-mid="' + esc(t.mid || '') + '"' : ''; }
 function faSet(el) { const d = el.dataset || {}; FAD = d.aid ? {aid: d.aid, mid: d.mid || '', pend: true} : null; }
+// ===== ربط عمل بإضافة عربي (aradeb) لكل الأعضاء: السيرفر هو اللي بيحفظ، والكل يلاقيه جاهز =====
+let ABIND = {}, ABIND_OK = false, ABIND_T = 0, ABIND_P = null, AR_AID = '';
+function abindLoad() {
+  if (ABIND_P) return ABIND_P;
+  ABIND_P = api('/addon/binds').then(x => { ABIND = (x.d && x.d.binds) || ABIND; if (x.d && x.d.ar !== undefined) AR_AID = x.d.ar || ''; }, () => {}).then(() => { ABIND_OK = true; ABIND_T = Date.now(); ABIND_P = null; });
+  return ABIND_P;
+}
+function abindBtn(d) {
+  if (ROLE !== 'admin' || !d) return '';
+  const on = !!ABIND[d.type + ':' + d.id], w = d.type === 'tv' ? 'المسلسل' : 'الفيلم';
+  return '<button class="search-btn" style="background:' + (on ? '#b45309' : '#16a34a') + ';margin-bottom:10px" onclick="abindToggle()">🌍 ' +
+    (on ? 'فك ربط الإضافة العربي (يرجع للتورنت)' : 'اربط ' + w + ' ده بالإضافة العربي لكل الأعضاء') + '</button>';
+}
+async function abindToggle() {
+  if (ROLE !== 'admin' || !cur) return;
+  const k = cur.type + ':' + cur.id, on = !!ABIND[k];
+  let aid = '';
+  if (!on) {
+    const L = arAddonItems();
+    if (!L.length) return alert('مفيش إضافة عربي (aradeb) مضافة في الإضافات');
+    let a = L.find(x => /aradeb/i.test(x.name + ' ' + (x.base || ''))) || L[0];
+    if (L.length > 1 && !L.some(x => /aradeb/i.test(x.name + ' ' + (x.base || '')))) {
+      const n = +prompt('اختار رقم الإضافة:\n' + L.map((x, i) => (i + 1) + ' - ' + x.name).join('\n'), '1');
+      if (!n || !L[n - 1]) return;
+      a = L[n - 1];
+    }
+    aid = a.id;
+  }
+  const {r, d} = await api('/addon/bind', {method: 'POST', body: JSON.stringify({type: cur.type, id: String(cur.id), aid: aid, off: on})});
+  if (!r.ok || d.error) return alert((d && d.error) || 'فشل الربط');
+  ABIND = d.binds || {}; ABIND_OK = true; ABIND_T = Date.now();
+  toast(on ? '✅ اتفك الربط' : '✅ اتربط: أي عضو هيلاقيه من الإضافة العربي علطول');
+  try { openDetails(cur.type, cur.id); } catch (x) {}
+}
 // أعمال إضافة aradeb (TMDB بس): بنفتكرها عشان تفضل «نتايج الإضافة بس» مهما اتفتحت منين
 function faKnown(t, i) { try { return (JSON.parse(localStorage.getItem('fa_own') || '{}'))[t + ':' + i] || null; } catch (x) { return null; } }
 function faKeep(t, i, f) {
@@ -14938,9 +14997,14 @@ function faQS() { return faOn() ? '&aid=' + encodeURIComponent(FAD.aid) + (FAD.m
   const od = window.openDetails;
   if (typeof od !== 'function') return;
   window.openDetails = function (t, i) {
-    if (FAD && FAD.pend) { FAD.pend = false; FAD.type = t; FAD.id = i; faKeep(t, i, FAD); }
-    else { const k = faKnown(t, i); FAD = k ? {aid: k.aid, mid: k.mid || '', type: t, id: i} : null; }
-    return od.apply(this, arguments);
+    const self = this, args = arguments;
+    const go2 = () => {
+      if (FAD && FAD.pend) { FAD.pend = false; FAD.type = t; FAD.id = i; faKeep(t, i, FAD); }
+      else { const k = ABIND[t + ':' + i] || faKnown(t, i); FAD = k ? {aid: k.aid, mid: k.mid || '', type: t, id: i} : null; }
+      return od.apply(self, args);
+    };
+    if (!ABIND_OK || Date.now() - ABIND_T > 300000) return abindLoad().then(go2, go2);
+    return go2();
   };
 })();
 </script>
