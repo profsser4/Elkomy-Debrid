@@ -3321,6 +3321,26 @@ var s = {}, any = false; pfx().xl.forEach(function (g) { (XL_GROUPS[g] || []).fo
 return any ? (items || []).filter(function (x) { return !s[x.lg]; }) : (items || []);
 }
 function moreQ(rid) { return rid.indexOf('int:') === 0 ? 'int=' + enc(rid.slice(4)) : rid.indexOf('fresh:') === 0 ? 'fresh=' + enc(rid.slice(6)) : 'k=' + enc(rid); }
+/* مكتبتي (أفلام/مسلسلات/كرتون اللي ضفتها) كصفوف في الرئيسية، زي الموقع والأندرويد */
+function sxRowLib(box, title, items, cat) {
+items = (items || []).filter(function (t) { return t && t.title; });
+if (!items.length) return;
+var h = D.createElement('div'); h.className = 'sxh'; h.textContent = title; box.appendChild(h);
+var row = D.createElement('div'); row.className = 'sxr';
+items.slice(0, 6).forEach(function (t) {
+row.appendChild(sxCard({title: t.title, poster: t.poster || '', sub: (t.year || '') + (t.eps && t.eps.length ? ' · ' + t.eps.length + ' حلقة' : ''), _it: t}, function (c) { libOpen(c._it); }));
+});
+var m = D.createElement('div'); m.className = 'f card more'; m.innerHTML = '<div class="pic">‹</div><div class="t">المزيد</div>';
+m._ok = function () { sxLib(cat, false); }; row.appendChild(m);
+box.appendChild(row);
+}
+function sxSecLib() {
+function draw() { sxPut('sec-lib', function (box) { LIBC.forEach(function (c) { sxRowLib(box, '📚 ' + c[1], (SX.lib || []).filter(function (x) { return x.cat === c[0]; }), c[0]); }); }); }
+if (SX.lib) return draw();
+if (SX.libP) return;
+SX.libP = 1;
+api('/clib/list', {timeout: 60000}, function (err, st, d) { SX.libP = 0; if (!err && st === 200 && d) SX.lib = d.items || []; if (curScr === 'site') draw(); });
+}
 function sxSecCw() {
 sxPut('sec-cw', function (box) {
 var l = cwAll();
@@ -3358,6 +3378,7 @@ var order = [], seen = {}, allOff = {}, bl = hbList();
 var hero = $('sec-hero'); if (hero) rows.appendChild(hero);
 var cwEl = $('sec-cw');
 if (cwEl) { var cwb = bl.filter(function (b) { return b.id === 'cw'; })[0]; rows.appendChild(cwEl); cwEl.style.display = (cwb && cwb.on === false) ? 'none' : ''; }
+var lbEl = $('sec-lib'); if (lbEl) rows.appendChild(lbEl);   /* مكتبتي: بعد «كمّل المشاهدة» علطول */
 seen['sec-cw'] = 1;
 bl.forEach(function (b) {
 var sid = hbSid(b.id);
@@ -3433,8 +3454,8 @@ c.rows.forEach(function (r) { var it = xlFilter(r.items); if (it.length) sxRowIn
 function sxSecAr() { tabRefresh(); hbFillHome(); }
 function sxLoad(force) {
 var rows = $('sxrows'); rows.scrollTop = 0;
-rows.innerHTML = '<div id="sec-hero"></div><div id="sec-feat"></div><div id="sec-cw"></div><div id="sec-taste"></div><div id="sec-fav"></div><div id="sec-int"></div><div id="sec-tab"></div>';
-HB_BUD = 4; TAB = 'home'; rows.classList.remove('tabm'); navMark(); heroInit(); sxSecCw(); sxSecFav(); sxSecInt(); loadIntRows(); sxSecTaste(); tasteLoad(false);
+rows.innerHTML = '<div id="sec-hero"></div><div id="sec-feat"></div><div id="sec-cw"></div><div id="sec-lib"></div><div id="sec-taste"></div><div id="sec-fav"></div><div id="sec-int"></div><div id="sec-tab"></div>';
+HB_BUD = 4; TAB = 'home'; rows.classList.remove('tabm'); navMark(); heroInit(); sxSecCw(); sxSecLib(); sxSecFav(); sxSecInt(); loadIntRows(); sxSecTaste(); tasteLoad(false);
 hbApplyTv(); hbPullTv(); hbSyncTv();
 ivsPull(function () { if (curScr === 'site') sxSecCw(); }, 45000);
 if (FT.res) featRender();
