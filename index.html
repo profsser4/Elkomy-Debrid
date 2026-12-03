@@ -17,6 +17,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v98: تبويبا «مسلسلات» و«أفلام»: أول صف بقى «🆕 جديد» (المسلسلات/الأفلام اللي نزلت جديد أو نزل لها حلقات)، من غير ما تدوّر عليها، والجديد بيتخزّن على الجهاز عشان يظهر فورًا
   v97: نتايج Usenet (من TorBox) بتظهر تلقائي مع نتايج البحث العادي في قسم «📰 Usenet»؛ دوس على نتيجة وهتحمّل على حسابك وتكمّل في الخلفية
   v96: Usenet عن طريق TorBox: زرار «📰 Usenet» (بحث + اختيار نتيجة) و«⚡ تلقائي» (بيختار أحسن نتيجة ويحمّلها لوحده)، والتحميل بيكمّل في الخلفية وبيجيلك «اتحمّل على حسابك» وبعدها بيبدأ تحميل الملف (محتاج خطة TorBox مدفوعة)
   v95: (1) السحب بيكمّل في الخلفية: تقدر تخرج من الصفحة/التطبيق، وأول ما يخلص على حسابك بتظهر رسالة «اتحمّل على حسابك ✅» (وإشعار لو التطبيق مفتوح في الخلفية) أو أول ما تفتح التطبيق. (2) صفوف المسلسلات/الأفلام بتتخزّن على الجهاز وتظهر فورًا، والتحديث من السيرفر في الخلفية وبيبدّل بس لو فيه جديد
@@ -1115,7 +1116,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=97;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=98;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -11970,7 +11971,7 @@ function applyCat(c) {
   renderGenres();
   renderHero();
   if (((c === 'movie' || c === 'tv') && !CAT_ADDON_ONLY) || c === 'cartoon' || c === 'korean') loadCatRows(c);
-  if (CAT_ADDON_ONLY && (c === 'movie' || c === 'tv')) { try { ensureAddonRows(true); } catch (e) {} }
+  if (CAT_ADDON_ONLY && (c === 'movie' || c === 'tv')) { try { ensureAddonRows(true); } catch (e) {} try { loadNew(); } catch (e) {} }
   window.scrollTo(0, 0);
 }
 function heroList() {
@@ -12032,6 +12033,16 @@ function catView() {
     if (!ARD_ALL) ensureAddonRows(true);
     const hr0 = ((prof() || {}).hr) || [];
     (ROWS || []).forEach(r => { if (hr0.includes(r.id)) return; const it = (r.items || []).filter(x => x.aid && ok(x)); if (it.length) h += row(r.title, it, r.id); });
+    // v98: أول صف «🆕 جديد»: اللي نزل جديد أو نزل له حلقات (من نظام الجديد بتاع الرئيسية)
+    try {
+      if (!NEWD) loadNew();
+      const seen = new Set(); let nw = [];
+      const take = r => (r.items || []).forEach(x => { if (!ok(x)) return; const k = normTy(x.type) + ':' + (x.id || x.tmdb || x.imdb || x.title); if (seen.has(k)) return; seen.add(k); nw.push(x); });
+      ((NEWD && NEWD.rows) || []).forEach(take);
+      (FRESH || []).forEach(take);
+      nw = xlFilter(nw).sort((a, b) => (+b.year || 0) - (+a.year || 0));
+      if (nw.length) h = row(CAT === 'tv' ? '🆕 جديد في المسلسلات' : '🆕 جديد في الأفلام', isTv() ? nw.slice(0, 12) : nw.slice(0, 30)) + h;
+    } catch (e) {}
     if (!ROWS) return pend('جاري تحميل صفوف الإضافات...');
     return h || pend('جاري التحميل...');
   }
@@ -12093,13 +12104,22 @@ async function loadNew(force) {
   if (NEW_BUSY || (!force && NEWD && Date.now() - NEW_T < 15 * 60 * 1000)) return;
   NEW_BUSY = true;
   NEW_ERR = '';
+  if (!NEWD) {   // v98: كاش دائم: الجديد يظهر فورًا من الجهاز وبعدها بيتحدّث
+    try {
+      const h = await ivCget('new|' + (UNAME || ''));
+      if (h && h.v && h.v.rows && h.v.rows.length) {
+        NEWD = h.v; NEW_T = h.t; HERO = h.v.hero || [];
+        if ((CAT === 'home' || catAddonOnly()) && !FAV_OPEN) { renderHero(); renderShelves(); }
+      }
+    } catch (e) {}
+  }
   try {
     const {r, d} = await api('/new', {timeout: 25000});
-    if (d && d.rows) { NEWD = d; NEW_T = Date.now(); HERO = d.hero || []; }
-    else NEW_ERR = (d && d.error) || ('السيرفر رد بكود ' + (r && r.status));
-  } catch (e) { NEW_ERR = 'السيرفر اتأخر أو مفيش اتصال'; }
+    if (d && d.rows) { NEWD = d; NEW_T = Date.now(); HERO = d.hero || []; try { ivCset('new|' + (UNAME || ''), d); } catch (e) {} }
+    else if (!NEWD) NEW_ERR = (d && d.error) || ('السيرفر رد بكود ' + (r && r.status));
+  } catch (e) { if (!NEWD) NEW_ERR = 'السيرفر اتأخر أو مفيش اتصال'; }
   NEW_BUSY = false;
-  if (CAT === 'home' && !FAV_OPEN) { renderHero(); renderShelves(); }
+  if ((CAT === 'home' || catAddonOnly()) && !FAV_OPEN) { renderHero(); renderShelves(); }
   try { homeBoot(); } catch (e) {}
 }
 function cwOnTop() { try { return IS_ANDROID || !!window.AndroidPlayer || /; wv\)/.test(navigator.userAgent); } catch (e) { return false; } }
