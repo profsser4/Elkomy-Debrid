@@ -17,6 +17,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v95: (1) السحب بيكمّل في الخلفية: تقدر تخرج من الصفحة/التطبيق، وأول ما يخلص على حسابك بتظهر رسالة «اتحمّل على حسابك ✅» (وإشعار لو التطبيق مفتوح في الخلفية) أو أول ما تفتح التطبيق. (2) صفوف المسلسلات/الأفلام بتتخزّن على الجهاز وتظهر فورًا، والتحديث من السيرفر في الخلفية وبيبدّل بس لو فيه جديد
   v87: تبويب «مسلسلات» في الـIPTV بقى يعرض اللي انت ضفته بس (الأقسام المثبّتة + المسلسلات المثبّتة)، من غير أقسام القنوات والباقي. زرار «➕ أضف / رتّب أقسام» فيه ☆ لإضافة أي قسم، وزرار «📂 اعرض كل الأقسام» يرجّع القديم (من غير تعديل في bot.py)
   v86: TMDB هو الأساس (عربي): كروت صفوف الإضافات بتفتح بصفحة TMDB مباشرة، وزرار نتايج Stremio بيشتغل بـTMDB id حتى من غير IMDb. صفوف الإضافات ظاهرة لكل الأعضاء تلقائي والعضو يقدر يقفل أي صف من «مفضلتي» (محتاج bot.py الجديد)
   v79: التحميل: تجديد الرابط المنتهي تلقائي من الأصل (مكتبة / تورنت / رابط أصلي) في كل أزرار التحميل، مع إعادة محاولة تلقائية، والاستكمال بياخد رابط جديد لوحده من غير ما ترجع للصفحة
@@ -1112,7 +1113,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=94;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=95;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -2914,8 +2915,7 @@ function setAuto(b) {
 async function loadRows() {
   if (!ROWS && HOME_ONLY_NEW) ROWS = [];
   if (!ROWS) {
-    try { const {d} = await api('/rows'); ROWS = layApply(d.rows || []); }
-    catch (e) { ROWS = []; }
+    await rowsSync(60 * 1000, () => {});
   }
   loadHero();
   if (HOME_ONLY_NEW) { renderGenres(); loadLatest(); renderShelves(); homeBoot(); return; }
@@ -7430,7 +7430,8 @@ function progHTML(d) {
     '<br>⚡ ' + (d.speed ? fmtBytes(d.speed) + '/s' : '—') + ' · ⏱ ' + fmtEta(d.eta) +
     ' · 🌱 ' + (d.seeds || 0) + ' · 👥 ' + (d.peers || 0) +
     (d.file ? '<br><small class="fn" style="display:block">' + esc(d.file) + '</small>' : '') +
-    '<br><small style="color:var(--mut)">متقفلش الصفحة</small><br><button class="fc" style="margin-top:8px" onclick="cancelPull()">✖ إلغاء</button></div>';
+    (d.bg ? '<br><small style="color:var(--mut)">ممكن تقفل الصفحة عادي — هيجيلك إشعار لما يخلص ✅</small><br><button class="fc" style="margin-top:8px;background:#16a34a" onclick="bgjLeave()">📥 كمّل في الخلفية</button> <button class="fc" style="margin-top:8px" onclick="cancelPull()">✖ إلغاء</button></div>'
+      : '<br><small style="color:var(--mut)">متقفلش الصفحة</small><br><button class="fc" style="margin-top:8px" onclick="cancelPull()">✖ إلغاء</button></div>');
 }
 const triedHTML = a => (a && a.length)
   ? '<div style="font-size:12px;color:var(--mut);margin-top:10px;text-align:right">' +
@@ -10579,18 +10580,24 @@ async function tbResolve(spec, mode, my, ui) {
   const c = await (await fetch(B + '/torrents/createtorrent', {method: 'POST', headers: H, body: fd, signal: tmo(20000)})).json();
   const id = c && c.data && (c.data.torrent_id || c.data.queued_id);
   if (!c || !c.success || !id) throw new Error((c && (c.detail || c.error)) || 'فشل إضافة التورنت');
+  // v95: بنسجّل الشغلانة عشان تكمّل في الخلفية لو خرجت من الصفحة، وهيجيلك إشعار لما يخلص على حسابك
+  bgjAdd({k: 'tb', tid: id, spec: spec, mode: mode, name: bgjName(spec), base: window.LAST_SP && LAST_SP.base});
+  BGJ_RUN[id] = my;
   let t = null;
-  for (let i = 0; i < 60; i++) {
-    const r = await (await fetch(B + '/torrents/mylist?bypass_cache=true&id=' + id, {headers: H, signal: tmo(15000)})).json();
-    t = r && r.data;
-    if (Array.isArray(t)) t = t[0];
-    if (t && (t.download_finished || t.download_present) && (t.files || []).length) break;
-    ui(progHTML({provider: 'TorBox', status: (t && t.download_state) || 'جاري التجهيز', progress: (t && t.progress) || 0,
-      size: t && t.size, speed: t && t.download_speed, eta: t && t.eta, seeds: t && t.seeds, peers: t && t.peers}));
-    await sleep(3000);
-    if (my !== pullId) return null;
-  }
+  try {
+    for (let i = 0; i < (mode === 'download' ? 1200 : 60); i++) {
+      const r = await (await fetch(B + '/torrents/mylist?bypass_cache=true&id=' + id, {headers: H, signal: tmo(15000)})).json();
+      t = r && r.data;
+      if (Array.isArray(t)) t = t[0];
+      if (t && (t.download_finished || t.download_present) && (t.files || []).length) break;
+      ui(progHTML({provider: 'TorBox', status: (t && t.download_state) || 'جاري التجهيز', progress: (t && t.progress) || 0,
+        size: t && t.size, speed: t && t.download_speed, eta: t && t.eta, seeds: t && t.seeds, peers: t && t.peers, bg: 1}));
+      await sleep(3000);
+      if (my !== pullId) return null;   // خرجت من الصفحة: الشغلانة بتكمّل في الخلفية
+    }
+  } finally { BGJ_RUN[id] = 0; }
   if (!t || !(t.files || []).length) throw new Error('التورنت لسه بيتسحب على TorBox');
+  bgjDel(id);
   const tfl = t.files.map(x => ({n: x.name || x.short_name, s: x.size, id: x.id}));
   let pick = dbpPick(tfl, spec);
   if (!pick) {   // v73: اسم الحلقة مش مطابق: نختار بالترتيب (رقم الحلقة) أو أكبر فيديو بدل ما نفشل
@@ -10663,7 +10670,133 @@ function failBtns() {
   return '<button class="search-btn" style="margin-top:8px" onclick="startPlay(Object.assign({}, LAST_SP.spec, {_retried: 0}), LAST_SP.mode, LAST_SP.base)">↻ حاول تاني</button>' +
     (cur && cur.imdb ? '<button class="search-btn" style="margin-top:8px;background:#444" onclick="playOpen(VER.s || undefined, VER.e || undefined)">🔁 غيّر النسخة أو المزوّد</button>' : '');
 }
+
+// ================= v95: السحب في الخلفية + رسالة «اتحمّل على حسابك» =================
+// الملف بيتسحب على TorBox نفسه (مش على الصفحة)، فتقدر تخرج. بنسجّل الشغلانة على الجهاز، وأول ما تخلص (أو أول ما تفتح التطبيق) بتظهر رسالة.
+const BGJ_KEY = 'bgj_v1', BGJ_RUN = {}, BGJ_ST = {}, BGJ_DONE = {};
+function bgjAll() { try { const a = JSON.parse(localStorage.getItem(BGJ_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function bgjWrite(a) { try { localStorage.setItem(BGJ_KEY, JSON.stringify(a.slice(-30))); } catch (e) {} }
+const bgjMine = () => bgjAll().filter(j => j.u === UNAME);
+function bgjName(s) {
+  s = s || {};
+  let n = s.name || s.title || (typeof cur !== 'undefined' && cur && cur.title) || '';
+  if (s.s != null && s.e != null) n += (n ? ' — ' : '') + 'م' + s.s + ' ح' + s.e;
+  return String(n || 'الملف').slice(0, 120);
+}
+function bgjAdd(j) {
+  try {
+    if (!j || !j.tid || !UNAME) return;
+    const a = bgjAll();
+    if (a.some(x => x.u === UNAME && x.k === j.k && String(x.tid) === String(j.tid))) return;
+    let spec = null; try { spec = JSON.parse(JSON.stringify(j.spec || null)); } catch (e) {}
+    a.push({u: UNAME, t: Date.now(), k: j.k, tid: String(j.tid), spec: spec, mode: j.mode || 'download', name: j.name || '', base: j.base || null});
+    bgjWrite(a); bgjChip();
+  } catch (e) {}
+}
+function bgjDel(tid) { try { bgjWrite(bgjAll().filter(x => !(x.u === UNAME && String(x.tid) === String(tid)))); delete BGJ_ST[tid]; bgjChip(); } catch (e) {} }
+function bgjDropRunning() { Object.keys(BGJ_RUN).forEach(k => { if (BGJ_RUN[k] && BGJ_RUN[k] === pullId) { BGJ_RUN[k] = 0; bgjDel(k); } }); }
+function bgjLeave() {
+  pullId++;
+  $('results').innerHTML = '<div class="pending" style="border-style:solid">✅ تمام. السحب بيكمّل في الخلفية على حسابك.<br><small style="color:var(--mut)">تقدر تقفل الصفحة أو التطبيق. هتظهر لك رسالة أول ما يخلص (أو أول ما تفتح التطبيق).</small></div>';
+  bgjChip(); setTimeout(bgjTick, 1500);
+}
+async function bgjCheckTb(j) {
+  const key = DBP.cfg().tb;
+  if (!key) return {s: 'wait'};
+  const r = await (await fetch('https://api.torbox.app/v1/api/torrents/mylist?bypass_cache=true&id=' + encodeURIComponent(j.tid), {headers: {Authorization: 'Bearer ' + key}, signal: tmo(15000)})).json();
+  let x = r && r.data; if (Array.isArray(x)) x = x[0];
+  if (!x) { const st = BGJ_ST[j.tid] = BGJ_ST[j.tid] || {}; st.miss = (st.miss || 0) + 1; return {s: st.miss >= 8 ? 'gone' : 'wait'}; }
+  if ((x.download_finished || x.download_present) && (x.files || []).length) return {s: 'done', name: x.name};
+  return {s: 'wait', pct: x.progress || 0, state: x.download_state || ''};
+}
+async function bgjCheckSrv(j) {
+  const {r, d} = await api('/play/start', {method: 'POST', body: JSON.stringify(Object.assign({}, j.spec || {}, {mode: j.mode || 'download', torrent_id: j.tid}))});
+  if (r.status === 202) return {s: 'wait', pct: (d && d.progress) || 0, state: (d && d.status) || ''};
+  if (r.ok && d && d.direct) return {s: 'done', name: d.name || d.file};
+  return {s: 'err', msg: (d && d.error) || 'فشل التحميل'};
+}
+let _bgjBusy = false;
+async function bgjTick() {
+  if (_bgjBusy || !TOK || !UNAME) return;
+  _bgjBusy = true;
+  try {
+    for (const j of bgjMine()) {
+      if (Date.now() - j.t > 48 * 3600 * 1000) { bgjDel(j.tid); continue; }
+      if (BGJ_RUN[j.tid] && BGJ_RUN[j.tid] === pullId) continue;   // الصفحة نفسها شغّالة عليه دلوقتي
+      let res;
+      try { res = j.k === 'tb' ? await bgjCheckTb(j) : await bgjCheckSrv(j); } catch (e) { continue; }
+      if (res.s === 'done') { bgjDel(j.tid); bgjFinish(j, res, true); }
+      else if (res.s === 'err') { bgjDel(j.tid); bgjFinish(j, res, false); }
+      else if (res.s === 'gone') bgjDel(j.tid);
+      else BGJ_ST[j.tid] = Object.assign(BGJ_ST[j.tid] || {}, res);
+    }
+  } finally { _bgjBusy = false; bgjChip(); }
+}
+function bgjFinish(j, res, ok) {
+  const nm = j.name || res.name || 'الملف';
+  const msg = ok ? '✅ اتحمّل على حسابك: ' + nm : '❌ فشل تحميل: ' + nm + (res.msg ? ' — ' + res.msg : '');
+  try { toast(msg, !ok); } catch (e) {}
+  const id = 'd' + Date.now() + Math.floor(Math.random() * 99);
+  BGJ_DONE[id] = j;
+  let box = document.getElementById('bgjBn');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'bgjBn';
+    box.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;pointer-events:none';
+    document.body.appendChild(box);
+  }
+  const b = document.createElement('div');
+  b.style.cssText = 'pointer-events:auto;background:#0f172a;color:#e2e8f0;border:1px solid ' + (ok ? '#22c55e' : '#ef4444') + ';border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px #000a;line-height:1.7;font-size:14px';
+  b.innerHTML = '<div style="font-weight:bold">' + esc(msg) + '</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' +
+    (ok && j.spec ? '<button class="fc" style="background:#16a34a" onclick="bgjGo(\'' + id + '\',this)">⬇ كمّل التحميل</button>' : '') +
+    '<button class="fc" onclick="this.closest(\'div[style*=border-radius]\').remove()">✖ إغلاق</button></div>';
+  box.appendChild(b);
+  if (ok) setTimeout(() => { try { b.remove(); } catch (e) {} }, 60000);
+  if (document.hidden) {   // التطبيق في الخلفية: إشعار نظام
+    try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r && r.showNotification('TorFlix', {body: msg, tag: 'bgj' + j.tid})).catch(() => {}); } catch (e) {}
+    try { if (ROLE === 'admin') api('/users/notify', {method: 'POST', body: JSON.stringify({to: UNAME, title: 'TorFlix', body: msg})}).catch(() => {}); } catch (e) {}
+  }
+}
+function bgjGo(id, btn) {
+  const j = BGJ_DONE[id]; if (!j || !j.spec) return;
+  try { btn.closest('div[style*=border-radius]').remove(); } catch (e) {}
+  startPlay(Object.assign({}, j.spec), j.mode || 'download', j.base || undefined);
+}
+function bgjStop(tid) { BGJ_RUN[tid] = 0; bgjDel(tid); bgjPanel(); }
+function bgjPanel() {
+  let o = document.getElementById('bgjPn');
+  if (o) o.remove();
+  const js = bgjMine();
+  if (!js.length) return;
+  o = document.createElement('div'); o.id = 'bgjPn';
+  o.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:#000a;display:flex;align-items:flex-end;justify-content:center';
+  o.onclick = e => { if (e.target === o) o.remove(); };
+  o.innerHTML = '<div style="background:#0f172a;color:#e2e8f0;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px;max-height:70vh;overflow:auto"><div style="font-weight:bold;margin-bottom:10px">⏳ بيتحمّل في الخلفية</div>' +
+    js.map(j => { const s = BGJ_ST[j.tid] || {};
+      return '<div style="padding:10px;margin:6px 0;background:#1e293b;border-radius:10px"><div style="font-size:13px;word-break:break-word">' + esc(j.name || 'الملف') + '</div>' +
+        '<div style="font-size:12px;color:#94a3b8;margin:4px 0">' + (s.pct != null ? (s.pct * 100).toFixed(1) + '%' : 'بيتشيّك...') + (s.state ? ' · ' + esc(s.state) : '') + '</div>' +
+        '<button class="fc" onclick="bgjStop(\'' + esc(j.tid) + '\')">✖ وقف المتابعة</button></div>'; }).join('') +
+    '<button class="fc" style="margin-top:8px;width:100%" onclick="document.getElementById(\'bgjPn\').remove()">إغلاق</button></div>';
+  document.body.appendChild(o);
+}
+function bgjChip() {
+  try {
+    const n = bgjMine().length;
+    let el = document.getElementById('bgjChip');
+    if (!n) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('button'); el.id = 'bgjChip';
+      el.style.cssText = 'position:fixed;bottom:74px;left:50%;transform:translateX(-50%);z-index:9998;background:#1e293b;color:#e2e8f0;border:1px solid #38bdf8;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;box-shadow:0 4px 14px #0008';
+      el.onclick = bgjPanel; document.body.appendChild(el);
+    }
+    el.textContent = '⏳ بيتحمّل في الخلفية (' + n + ')';
+  } catch (e) {}
+}
+setInterval(bgjTick, 20000);
+setTimeout(bgjTick, 3500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTimeout(bgjTick, 400); bgjChip(); } });
+window.addEventListener('focus', () => setTimeout(bgjTick, 400));
 function cancelPull() {
+  try { bgjDropRunning(); } catch (e) {}
   pullId++;
   $('results').innerHTML = warn('اتلغى. غيّر المزوّد من القايمة اللي فوق وجرّب تاني.') + (window.LAST_SP ? failBtns() : '');
 }
@@ -11193,13 +11326,15 @@ async function startPlay(spec, mode, baseOver) {
       }
       if (my !== pullId) return null;
       if (res.r.status === 202 && tries < 200) {
-        $('results').innerHTML = progHTML(res.d);
         tid = res.d.torrent_id || tid;
+        if (tid) { bgjAdd({k: 'srv', tid: tid, spec: spec, mode: mode, name: bgjName(spec), base: baseOver}); BGJ_RUN[tid] = my; }
+        $('results').innerHTML = progHTML(Object.assign({}, res.d, {bg: tid ? 1 : 0}));
         tries++;
         await sleep(2500);
-        if (my !== pullId) return null;
+        if (my !== pullId) return null;   // خرجت من الصفحة: الشغلانة بتكمّل في الخلفية
         continue;
       }
+      if (tid && res.r.status !== 202) { BGJ_RUN[tid] = 0; bgjDel(tid); }
       break;
     }
     d = res.d;
@@ -11892,18 +12027,40 @@ async function ensureAddonMeta() {   // أسماء الصفوف بس (سريع) 
   await ensureAddonRows(); ARM = ROWS || [];   // سيرفر قديم: نرجع للطريقة القديمة
 }
 let ARD_T = 0, ARD_ALL = false;
+// v95: كاش دائم لصفوف الإضافات: بتظهر فورًا من الجهاز، وبنسأل السيرفر في الخلفية، وبنبدّل العرض بس لو فيه جديد
+const ROWS_CK = () => 'rows|' + (UNAME || '');
+const rowsSig = rs => (rs || []).map(r => (r.id || r.title) + ':' + (r.items || []).length + ':' + (r.items || []).slice(0, 8).map(x => x.aid || x.tmdb || x.id || '').join(',')).join('|');
+async function rowsCachedGet() { try { const h = await ivCget(ROWS_CK()); return (h && Array.isArray(h.v) && h.v.length) ? h : null; } catch (e) { return null; } }
+async function rowsSync(freshMs, render) {
+  let hit = null;
+  if (!ROWS || !ROWS.length) {
+    hit = await rowsCachedGet();
+    if (hit) { ROWS = layApply(hit.v); ARD_LOADED = true; ARD_T = Date.now(); try { render(); } catch (e) {} }
+  }
+  if (hit && Date.now() - hit.t < freshMs) return true;   // الكاش لسه طازة
+  const old = rowsSig(ROWS);
+  try {
+    const {d} = await api('/rows');
+    const rs = (d && d.rows) || [];
+    if (rs.length) ivCset(ROWS_CK(), rs);
+    if (!ROWS || rowsSig(rs) !== old) { ROWS = layApply(rs); try { render(); } catch (e) {} }
+    ARD_LOADED = true; ARD_T = Date.now();
+    return true;
+  } catch (e) { if (!ROWS) ROWS = []; return !!hit; }
+}
 async function ensureAddonRows(all) {
-  if (all) {   // قسم الأفلام/المسلسلات: كل صفوف الإضافات (بتتحمّل أول مرة تفتح القسم بس)
+  if (all) {   // قسم الأفلام/المسلسلات: كل صفوف الإضافات
     if (ARD_ALL) return;
     ARD_ALL = true;
-    try { const {d} = await api('/rows'); ROWS = layApply(d.rows || []); ARD_LOADED = true; ARD_T = Date.now(); } catch (e) { ARD_ALL = false; return; }
-    if (CAT === 'movie' || CAT === 'tv') renderShelvesSoon();
+    const ok = await rowsSync(3 * 60 * 1000, () => { if (CAT === 'movie' || CAT === 'tv') renderShelvesSoon(); });
+    if (!ok) ARD_ALL = false;
     return;
   }
   // v86: صفوف الإضافات ظاهرة لكل الأعضاء تلقائي (من غير ما كل عضو يعلّمها). العضو يقدر يخفي صف معيّن بس (arx)
   if (ARD_LOADED && Date.now() - ARD_T < ((ROWS && ROWS.length) ? 10 * 60 * 1000 : 60000)) return;
   ARD_LOADED = true; ARD_T = Date.now();
-  try { const {d} = await api('/rows'); ROWS = layApply(d.rows || []); ARD_ALL = true; } catch (e) { ROWS = ROWS || []; ARD_LOADED = false; }
+  const ok = await rowsSync(60 * 1000, () => { if (CAT === 'home' && !FAV_OPEN) renderShelvesSoon(); });
+  if (ok) ARD_ALL = true; else ARD_LOADED = false;
   if (CAT === 'home' && !FAV_OPEN) renderShelvesSoon();
 }
 async function loadFav(force) {
@@ -14561,7 +14718,7 @@ async function aifTest() {
       if (seen === null) { seen = v; return; }
       if (v === seen) return;
       seen = v;
-      ARD_LOADED = false; ARD_ALL = false; ARD_T = 0; ROWS = null; HB_T = 0;
+      ARD_LOADED = false; ARD_ALL = false; ARD_T = 0; ROWS = null; HB_T = 0; try { ivCset(ROWS_CK(), []); } catch (e) {}
       await loadBlocks(true);
       if (CAT === 'movie' || CAT === 'tv') ensureAddonRows(true);
       renderShelvesSoon();
