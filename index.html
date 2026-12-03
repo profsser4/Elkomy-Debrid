@@ -17,6 +17,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v99: صف «🆕 جديد» بقى بياخد كمان أي عمل سنته السنة الحالية من صفوف الإضافات، وتبويبا مسلسلات/أفلام بيعرضوا أقسام الرئيسية المخصصة (حسب النوع) + زرار للأدمن «➕ أضف صف أحدث المسلسلات/الأفلام» بيجيب الأحدث من السيرفر بسنة وترتيب
   v98: تبويبا «مسلسلات» و«أفلام»: أول صف بقى «🆕 جديد» (المسلسلات/الأفلام اللي نزلت جديد أو نزل لها حلقات)، من غير ما تدوّر عليها، والجديد بيتخزّن على الجهاز عشان يظهر فورًا
   v97: نتايج Usenet (من TorBox) بتظهر تلقائي مع نتايج البحث العادي في قسم «📰 Usenet»؛ دوس على نتيجة وهتحمّل على حسابك وتكمّل في الخلفية
   v96: Usenet عن طريق TorBox: زرار «📰 Usenet» (بحث + اختيار نتيجة) و«⚡ تلقائي» (بيختار أحسن نتيجة ويحمّلها لوحده)، والتحميل بيكمّل في الخلفية وبيجيلك «اتحمّل على حسابك» وبعدها بيبدأ تحميل الملف (محتاج خطة TorBox مدفوعة)
@@ -1116,7 +1117,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=98;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=99;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -11971,7 +11972,7 @@ function applyCat(c) {
   renderGenres();
   renderHero();
   if (((c === 'movie' || c === 'tv') && !CAT_ADDON_ONLY) || c === 'cartoon' || c === 'korean') loadCatRows(c);
-  if (CAT_ADDON_ONLY && (c === 'movie' || c === 'tv')) { try { ensureAddonRows(true); } catch (e) {} try { loadNew(); } catch (e) {} }
+  if (CAT_ADDON_ONLY && (c === 'movie' || c === 'tv')) { try { ensureAddonRows(true); } catch (e) {} try { loadNew(); } catch (e) {} try { loadBlocks(); } catch (e) {} }
   window.scrollTo(0, 0);
 }
 function heroList() {
@@ -12040,8 +12041,19 @@ function catView() {
       const take = r => (r.items || []).forEach(x => { if (!ok(x)) return; const k = normTy(x.type) + ':' + (x.id || x.tmdb || x.imdb || x.title); if (seen.has(k)) return; seen.add(k); nw.push(x); });
       ((NEWD && NEWD.rows) || []).forEach(take);
       (FRESH || []).forEach(take);
+      const cy = new Date().getFullYear();
+      (ROWS || []).forEach(r => take({items: (r.items || []).filter(x => +x.year >= cy)}));
       nw = xlFilter(nw).sort((a, b) => (+b.year || 0) - (+a.year || 0));
-      if (nw.length) h = row(CAT === 'tv' ? '🆕 جديد في المسلسلات' : '🆕 جديد في الأفلام', isTv() ? nw.slice(0, 12) : nw.slice(0, 30)) + h;
+      let ch = '', hasNew = false;
+      hbList().forEach(b => {
+        if (b.on === false || !/^c_/.test(b.id) || b.ty !== CAT) return;
+        if (b.so === 'new') hasNew = true;
+        const c = HBD[b.id]; if (!c) return;
+        const it = xlFilter(c.items).filter(ok);
+        if (it.length) ch += row(esc(b.t || 'قسم'), isTv() ? it.slice(0, 12) : it, 'hb:' + b.id);
+      });
+      if (!hasNew && ROLE === 'admin') ch += '<button class="search-btn" style="margin:10px 0;background:#0891b2" onclick="hbQuickAdd(\'' + CAT + '\')">➕ أضف صف «أحدث ' + (CAT === 'tv' ? 'المسلسلات' : 'الأفلام') + '» (بيجيب الأحدث من السيرفر)</button>';
+      h = (nw.length ? row(CAT === 'tv' ? '🆕 جديد في المسلسلات' : '🆕 جديد في الأفلام', isTv() ? nw.slice(0, 12) : nw.slice(0, 30)) : '') + ch + h;
     } catch (e) {}
     if (!ROWS) return pend('جاري تحميل صفوف الإضافات...');
     return h || pend('جاري التحميل...');
@@ -12249,7 +12261,7 @@ async function hbLoadCustom(force) {
         const {d} = await api('/home/blockitems?id=' + encodeURIComponent(b.id));
         HBD[b.id] = {t: Date.now(), items: (d && d.items) || [], sig: hbSig(b)};
       } catch (e) {}
-      if (CAT === 'home' && !FAV_OPEN) renderShelvesSoon();
+      if ((CAT === 'home' || catAddonOnly()) && !FAV_OPEN) renderShelvesSoon();
     }
   };
   await Promise.all([worker(), worker(), worker()]);
@@ -12264,7 +12276,7 @@ async function loadBlocks(force) {
   HB_BUSY = false;
   hbLoadCustom(force);
   try { if (hbHas(i => i === 'fav')) loadFav(); if (hbHas(i => /^new-/.test(i))) loadNew(); } catch (e) {}
-  if (CAT === 'home' && !FAV_OPEN) renderShelvesSoon();
+  if ((CAT === 'home' || catAddonOnly()) && !FAV_OPEN) renderShelvesSoon();
 }
 function newHomeHTML() {
   const P = pf();
@@ -12389,6 +12401,20 @@ function hbUp(i) { if (i <= 0) return; [HBA[i - 1], HBA[i]] = [HBA[i], HBA[i - 1
 function hbDown(i) { if (i >= HBA.length - 1) return; [HBA[i + 1], HBA[i]] = [HBA[i], HBA[i + 1]]; renderHBAdmin(); hbAuto(); }
 function hbRename(i) { const t = prompt('اسم القسم', hbName(HBA[i])); if (t && t.trim()) { HBA[i].t = t.trim().slice(0, 60); renderHBAdmin(); hbAuto(); } }
 function hbDel(i) { if (!confirm('تمسح القسم ده؟')) return; HBA.splice(i, 1); renderHBAdmin(); hbAuto(); }
+async function hbQuickAdd(ty) {
+  if (ROLE !== 'admin') return;
+  const b = {id: hbNewId(), on: true, ty: ty, lg: '', g: '', so: 'new', y1: new Date().getFullYear() - 1, y2: 0, t: ty === 'tv' ? '🆕 أحدث المسلسلات' : '🆕 أحدث الأفلام'};
+  const list = hbList().map(x => Object.assign({}, x));
+  list.splice(list.findIndex(x => x.id === 'cw') + 1, 0, b);
+  try {
+    const {d} = await api('/home/layoutblocks', {method: 'POST', body: JSON.stringify({blocks: list})});
+    if (d && d.error) return alert(d.error);
+    HB = list; HB_T = Date.now(); HBD = {};
+    try { localStorage.setItem('hb_v3', JSON.stringify(HB)); } catch (e) {}
+    toast('اتضاف ✅ (بيظهر للكل، وفي الرئيسية كمان)');
+    hbLoadCustom(true); renderShelvesSoon();
+  } catch (e) { alert('مش قادر أوصل للسيرفر'); }
+}
 function hbNewId() { return 'c_' + Math.random().toString(36).slice(2, 10); }
 function hbClone(i) {
   const o = Object.assign({}, HBA[i], {id: hbNewId(), so: 'old'});
