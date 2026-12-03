@@ -17,6 +17,8 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v97: نتايج Usenet (من TorBox) بتظهر تلقائي مع نتايج البحث العادي في قسم «📰 Usenet»؛ دوس على نتيجة وهتحمّل على حسابك وتكمّل في الخلفية
+  v96: Usenet عن طريق TorBox: زرار «📰 Usenet» (بحث + اختيار نتيجة) و«⚡ تلقائي» (بيختار أحسن نتيجة ويحمّلها لوحده)، والتحميل بيكمّل في الخلفية وبيجيلك «اتحمّل على حسابك» وبعدها بيبدأ تحميل الملف (محتاج خطة TorBox مدفوعة)
   v95: (1) السحب بيكمّل في الخلفية: تقدر تخرج من الصفحة/التطبيق، وأول ما يخلص على حسابك بتظهر رسالة «اتحمّل على حسابك ✅» (وإشعار لو التطبيق مفتوح في الخلفية) أو أول ما تفتح التطبيق. (2) صفوف المسلسلات/الأفلام بتتخزّن على الجهاز وتظهر فورًا، والتحديث من السيرفر في الخلفية وبيبدّل بس لو فيه جديد
   v87: تبويب «مسلسلات» في الـIPTV بقى يعرض اللي انت ضفته بس (الأقسام المثبّتة + المسلسلات المثبّتة)، من غير أقسام القنوات والباقي. زرار «➕ أضف / رتّب أقسام» فيه ☆ لإضافة أي قسم، وزرار «📂 اعرض كل الأقسام» يرجّع القديم (من غير تعديل في bot.py)
   v86: TMDB هو الأساس (عربي): كروت صفوف الإضافات بتفتح بصفحة TMDB مباشرة، وزرار نتايج Stremio بيشتغل بـTMDB id حتى من غير IMDb. صفوف الإضافات ظاهرة لكل الأعضاء تلقائي والعضو يقدر يقفل أي صف من «مفضلتي» (محتاج bot.py الجديد)
@@ -1113,7 +1115,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=95;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=97;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -1222,6 +1224,8 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <div class="row" id="sbBtns">
 <button class="search-btn" onclick="unifiedSearch()">🔍 بحث</button>
 <button class="search-btn" style="background:#7c3aed" onclick="aifOpen(false)">🧠 بحث ذكي</button>
+<button class="search-btn" style="background:#0891b2" onclick="usnSearch(false)">📰 Usenet</button>
+<button class="search-btn" style="background:#16a34a" onclick="usnSearch(true)">⚡ Usenet تلقائي</button>
 </div>
 <div class="row" id="sbLink" style="display:none">
 <button class="search-btn" onclick="processDirectLink()">سحب الرابط الآن 🚀</button>
@@ -6835,7 +6839,7 @@ async function torSearchQ(q){
   return res;
 }
 
-const spCap = id => isTv() ? ({titles: 10, torrent: 20}[id] || 10) : 1e9;
+const spCap = id => isTv() ? ({titles: 10, torrent: 20, usn: 15}[id] || 10) : 1e9;
 const spNorm = v => String(v || '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
 const SOURCES = [
   {id: 'aadd', icon: '🌍', name: 'إضافات عربي', color: '#16a34a',
@@ -6960,6 +6964,11 @@ const SOURCES = [
    },
    title: t => t.title, thumb: t => t.thumb || '', meta: t => t.owner || '',
    open: t => pullSource(t.url, {src: t.url, title: t.title}, null)},
+  {id: 'usn', icon: '📰', name: 'Usenet', color: '#0891b2', quiet: true,
+   search: async q => (usnKey() ? (await usnQuery(q)).slice(0, 25) : []),
+   title: t => t.title, thumb: () => '',
+   meta: t => (t.size ? '💾 ' + fmtSize(t.size) : '') + (t.age ? ' · 📅 ' + t.age : '') + (t.cached ? ' · ⚡ فوري' : ''),
+   open: t => { if (confirm('تحميل على حسابك (Usenet)؟\n' + t.title)) usnAdd(t); else { try { $('results').innerHTML = ''; history.back(); } catch (e) {} } }},
 ];
 let ALL = [], SRCERR = {}, SRCF = 'all', USEQ = 0, SPS = '', SPLIB = [], SPLIB2 = [];
 function dmDur(s) {
@@ -6971,7 +6980,7 @@ function dmDur(s) {
 const SPG = {open: false, sy: 0, rt: {}};
 const spCat = x => x.s.id === 'titles' ? x.t.type : x.s.id;          // movie | tv | torrent | dm
 const spKey = x => spCat(x) + ':' + (x.t.id || x.t.imdb || x.t.title);
-const SP_TABS = [['all', 'الكل'], ['aadd', '🌍 إضافات عربي'], ['movie', '🎬 أفلام'], ['tv', '📺 مسلسلات'], ['torrent', '🧲 تورنت'], ['dm', '▶️ Dailymotion'], ['iptv', '📡 IPTV'], ['arc', '🏛 Archive.org'], ['rt', '🇷🇺 Rutube']];
+const SP_TABS = [['all', 'الكل'], ['aadd', '🌍 إضافات عربي'], ['movie', '🎬 أفلام'], ['tv', '📺 مسلسلات'], ['torrent', '🧲 تورنت'], ['usn', '📰 Usenet'], ['dm', '▶️ Dailymotion'], ['iptv', '📡 IPTV'], ['arc', '🏛 Archive.org'], ['rt', '🇷🇺 Rutube']];
 const fmtMin = m => { m = Math.round(+m || 0); return !m ? '' : (m >= 60 ? Math.floor(m / 60) + 'س' + (m % 60 ? ' ' + (m % 60) + 'د' : '') : m + 'د'); };
 function spOpen(q) {
   const o = $('sp');
@@ -7205,6 +7214,14 @@ function spTor(x, i) {
     (tg ? '<span class="spb q">' + esc(tg) + '</span>' : '') + dateBadge(t, 'spb') + (t.cached ? '<span class="spb ok">⚡ فوري</span>' : '') +
     '</div></div></div>';
 }
+function spUsn(x, i) {
+  const t = x.t, tg = tags(t.title || '');
+  return '<div class="spr" tabindex="0" onclick="srcOpen(' + i + ')"><div class="spri">📰</div><div class="sprb">' +
+    '<div class="sprt2" style="direction:ltr;text-align:left">' + esc(t.title) + '</div><div class="sprm">' +
+    (t.size ? '<span class="spb sz">💾 ' + esc(fmtSize(t.size)) + '</span>' : '') + (tg ? '<span class="spb q">' + esc(tg) + '</span>' : '') +
+    (t.age ? '<span class="spb">📅 ' + esc(String(t.age)) + '</span>' : '') + (t.cached ? '<span class="spb ok">⚡ فوري</span>' : '') + (t.owned ? '<span class="spb ok">✅ على حسابك</span>' : '') +
+    '</div></div></div>';
+}
 function spIv(x, i) {
   const t = x.t, th = spImg(t.thumb);
   return '<div class="spc" tabindex="0" onclick="srcOpen(' + i + ')">' +
@@ -7237,7 +7254,7 @@ function renderAllNow(loading) {
   $('spBar').innerHTML = '<div class="fbar">' + SP_TABS.map(tb =>
     '<button class="fc' + (f === tb[0] ? ' on' : '') + '" onclick="setSrcF(\'' + tb[0] + '\')">' + tb[1] + ' (' + (tb[0] === 'all' ? ALL.length : by(tb[0]).length) + ')</button>').join('') + '</div>';
   let h = (f === 'all') ? spLib2HTML() : '';
-  [['movie', '🎬 الأفلام'], ['tv', '📺 المسلسلات'], ['iptv', '📡 IPTV'], ['torrent', '🧲 التورنت'], ['dm', '▶️ Dailymotion'], ['arc', '🏛 Archive.org'], ['rt', '🇷🇺 Rutube']].forEach(g => {
+  [['movie', '🎬 الأفلام'], ['tv', '📺 المسلسلات'], ['iptv', '📡 IPTV'], ['torrent', '🧲 التورنت'], ['usn', '📰 Usenet'], ['dm', '▶️ Dailymotion'], ['arc', '🏛 Archive.org'], ['rt', '🇷🇺 Rutube']].forEach(g => {
     const c = g[0];
     if (f !== 'all' && f !== c) return;
     const l = by(c);
@@ -7247,7 +7264,7 @@ function renderAllNow(loading) {
       ? '<div class="spg">' + l.slice(0, lim).map(o => spIv(o.x, o.i)).join('') + '</div>'
       : (c === 'movie' || c === 'tv')
       ? '<div class="spg">' + l.map(o => spCard(o.x, o.i)).join('') + '</div>'
-      : '<div class="spl">' + l.slice(0, lim).map(o => (c === 'torrent' ? spTor : spDm)(o.x, o.i)).join('') + '</div>';
+      : '<div class="spl">' + l.slice(0, lim).map(o => (c === 'torrent' ? spTor : c === 'usn' ? spUsn : spDm)(o.x, o.i)).join('') + '</div>';
     h += '<div class="sph"><h3>' + g[1] + ' <small>(' + l.length + ')</small></h3>' +
       (l.length > lim ? '<button class="fc" onclick="setSrcF(\'' + c + '\')">عرض الكل ‹</button>' : '') + '</div>' + body;
   });
@@ -10689,7 +10706,7 @@ function bgjAdd(j) {
     const a = bgjAll();
     if (a.some(x => x.u === UNAME && x.k === j.k && String(x.tid) === String(j.tid))) return;
     let spec = null; try { spec = JSON.parse(JSON.stringify(j.spec || null)); } catch (e) {}
-    a.push({u: UNAME, t: Date.now(), k: j.k, tid: String(j.tid), spec: spec, mode: j.mode || 'download', name: j.name || '', base: j.base || null});
+    a.push({u: UNAME, t: Date.now(), k: j.k, tid: String(j.tid), spec: spec, mode: j.mode || 'download', name: j.name || '', base: j.base || null, auto: !!j.auto});
     bgjWrite(a); bgjChip();
   } catch (e) {}
 }
@@ -10724,7 +10741,7 @@ async function bgjTick() {
       if (Date.now() - j.t > 48 * 3600 * 1000) { bgjDel(j.tid); continue; }
       if (BGJ_RUN[j.tid] && BGJ_RUN[j.tid] === pullId) continue;   // الصفحة نفسها شغّالة عليه دلوقتي
       let res;
-      try { res = j.k === 'tb' ? await bgjCheckTb(j) : await bgjCheckSrv(j); } catch (e) { continue; }
+      try { res = j.k === 'tb' ? await bgjCheckTb(j) : j.k === 'usn' ? await bgjCheckUsn(j) : await bgjCheckSrv(j); } catch (e) { continue; }
       if (res.s === 'done') { bgjDel(j.tid); bgjFinish(j, res, true); }
       else if (res.s === 'err') { bgjDel(j.tid); bgjFinish(j, res, false); }
       else if (res.s === 'gone') bgjDel(j.tid);
@@ -10751,6 +10768,7 @@ function bgjFinish(j, res, ok) {
     '<button class="fc" onclick="this.closest(\'div[style*=border-radius]\').remove()">✖ إغلاق</button></div>';
   box.appendChild(b);
   if (ok) setTimeout(() => { try { b.remove(); } catch (e) {} }, 60000);
+  if (ok && j.k === 'usn' && j.auto && !document.hidden) usnGet(j.tid, j.name);   // تلقائي: يبدأ تحميل الملف لوحده
   if (document.hidden) {   // التطبيق في الخلفية: إشعار نظام
     try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r && r.showNotification('TorFlix', {body: msg, tag: 'bgj' + j.tid})).catch(() => {}); } catch (e) {}
     try { if (ROLE === 'admin') api('/users/notify', {method: 'POST', body: JSON.stringify({to: UNAME, title: 'TorFlix', body: msg})}).catch(() => {}); } catch (e) {}
@@ -10759,6 +10777,7 @@ function bgjFinish(j, res, ok) {
 function bgjGo(id, btn) {
   const j = BGJ_DONE[id]; if (!j || !j.spec) return;
   try { btn.closest('div[style*=border-radius]').remove(); } catch (e) {}
+  if (j.k === 'usn') { usnGet(j.tid, j.name); return; }
   startPlay(Object.assign({}, j.spec), j.mode || 'download', j.base || undefined);
 }
 function bgjStop(tid) { BGJ_RUN[tid] = 0; bgjDel(tid); bgjPanel(); }
@@ -10790,6 +10809,100 @@ function bgjChip() {
     }
     el.textContent = '⏳ بيتحمّل في الخلفية (' + n + ')';
   } catch (e) {}
+}
+
+// ================= v96: Usenet عن طريق TorBox (بحث + تحميل تلقائي) =================
+const USN = {B: 'https://api.torbox.app/v1/api', S: 'https://search-api.torbox.app', res: []};
+const usnKey = () => (DBP.cfg().tb || '').trim();
+function usnNorm(x) {
+  return {title: String(x.raw_title || x.title || x.name || '').trim(), nzb: x.nzb || x.link || x.url || x.download || '', size: +x.size || 0,
+    cached: !!(x.cached || x.is_cached), owned: !!(x.owned || x.is_owned), age: x.age || x.age_days || '', hash: x.hash || ''};
+}
+function usnScore(r) {
+  const n = r.title; let s = 0;
+  if (r.cached) s += 1000;
+  if (r.owned) s += 500;
+  if (/2160p|4k|uhd/i.test(n)) s += 100; else if (/1080p/i.test(n)) s += 300; else if (/720p/i.test(n)) s += 200;
+  if (/\b(cam|hdcam|ts|hdts|telesync|telecine)\b/i.test(n)) s -= 3000;
+  if (/sample|password|\.exe/i.test(n)) s -= 2000;
+  if (/remux|bluray.*(untouched)/i.test(n)) s -= 200;
+  const g = r.size / 1073741824, ep = /S\d+E\d+/i.test(n);
+  if (g && g > (ep ? 6 : 25)) s -= 400;
+  if (g && g < (ep ? 0.2 : 0.7)) s -= 500;
+  return s;
+}
+async function usnQuery(q) {
+  const key = usnKey();
+  if (!key) return [];
+  const r = await (await fetch(USN.S + '/usenet/search/' + encodeURIComponent(q) + '?check_cache=true&check_owned=true', {headers: {Authorization: 'Bearer ' + key}, signal: tmo(40000)})).json();
+  if (!r || r.success === false) throw new Error((r && (r.detail || r.error)) || 'البحث فشل (غالباً محتاج خطة TorBox مدفوعة)');
+  const d = r.data || {};
+  const raw = Array.isArray(d) ? d : (d.nzbs || d.results || d.usenet || []);
+  return raw.map(usnNorm).filter(x => x.nzb && x.title).sort((a, b) => usnScore(b) - usnScore(a));
+}
+async function usnSearch(auto) {
+  const key = usnKey();
+  if (!key) return alert('محتاج مفتاح TorBox محفوظ على الجهاز (الإعدادات ← المزوّدين). وUsenet محتاج خطة TorBox مدفوعة.');
+  const q = (($('searchInput') || {}).value || '').trim() || (typeof cur !== 'undefined' && cur && cur.title) || '';
+  if (!q) return alert('اكتب اسم الفيلم/المسلسل الأول (مثلاً: Breaking Bad S01E01)');
+  const box = $('results');
+  box.innerHTML = pend('بدوّر في Usenet على TorBox: ' + q + ' ...');
+  try { scrollToResults(); } catch (e) {}
+  try {
+    USN.res = (await usnQuery(q)).slice(0, 30);
+    if (!USN.res.length) { box.innerHTML = warn('مفيش نتايج Usenet لـ «' + q + '». جرّب اسم أدق (مع السنة أو S01E01).'); return; }
+    if (auto) { box.innerHTML = pend('لقيت ' + USN.res.length + ' نتيجة، بختار الأحسن وببدأ...'); return usnAdd(USN.res[0]); }
+    box.innerHTML = '<h3 class="sec">📰 Usenet — ' + esc(q) + '</h3>' + USN.res.map((x, i) =>
+      '<div style="padding:10px;margin:6px 0;background:var(--panel);border-radius:10px;width:100%;box-sizing:border-box">' +
+      '<div style="font-size:13px;direction:ltr;text-align:left;word-break:break-all">' + esc(x.title) + '</div>' +
+      '<div style="font-size:12px;color:var(--mut);margin:4px 0">' + (x.cached ? '⚡ جاهز فورًا · ' : '') + (x.owned ? '✅ على حسابك · ' : '') + (x.size ? '💾 ' + fmtBytes(x.size) : '') + (x.age ? ' · 🕒 ' + esc(String(x.age)) : '') + '</div>' +
+      '<button class="fc" style="background:#16a34a" onclick="usnStart(' + i + ')">⬇ حمّل</button></div>').join('');
+  } catch (e) { box.innerHTML = warn('Usenet: ' + String((e && e.message) || e).slice(0, 160)); }
+}
+function usnStart(i) { return usnAdd(USN.res[i]); }
+async function usnAdd(x) {
+  const key = usnKey();
+  if (!x || !key) return;
+  const box = $('results');
+  box.innerHTML = pend('بضيف على TorBox: ' + x.title.slice(0, 80));
+  try {
+    const fd = new FormData();
+    fd.append('link', x.nzb);
+    fd.append('name', x.title);
+    const c = await (await fetch(USN.B + '/usenet/createusenetdownload', {method: 'POST', headers: {Authorization: 'Bearer ' + key}, body: fd, signal: tmo(30000)})).json();
+    const id = c && c.data && (c.data.usenetdownload_id || c.data.usenet_id || c.data.queued_id || c.data.id);
+    if (!c || !c.success || !id) throw new Error((c && (c.detail || c.error)) || 'فشل إضافة الـNZB');
+    bgjAdd({k: 'usn', tid: id, spec: {name: x.title}, mode: 'download', name: x.title, auto: true});
+    box.innerHTML = '<div class="pending" style="border-style:solid">✅ اتضاف على TorBox' + (x.cached ? ' (جاهز فورًا)' : '') + ':<br><small class="fn" style="display:block;direction:ltr">' + esc(x.title) + '</small>' +
+      '<small style="color:var(--mut)">بيتحمّل في الخلفية. هيجيلك «اتحمّل على حسابك» وبعدها التحميل على الموبايل هيبدأ لوحده (لو التطبيق مفتوح)، وتقدر تقفل الصفحة.</small></div>';
+    setTimeout(bgjTick, 3000);
+  } catch (e) { box.innerHTML = warn('Usenet: ' + String((e && e.message) || e).slice(0, 160)); }
+}
+async function usnGet(id, name) {
+  const key = usnKey(), H = {Authorization: 'Bearer ' + key};
+  try {
+    const r = await (await fetch(USN.B + '/usenet/mylist?bypass_cache=true&id=' + encodeURIComponent(id), {headers: H, signal: tmo(20000)})).json();
+    let t = r && r.data; if (Array.isArray(t)) t = t[0];
+    const fl = (t && t.files) || [];
+    const nm = f => String(f.name || f.short_name || '');
+    const f = fl.filter(x => DB_VID.test(nm(x)) && !/sample/i.test(nm(x))).sort((a, b) => (b.size || 0) - (a.size || 0))[0] || fl[0];
+    if (!f) throw new Error('مالقيتش ملف فيديو');
+    const d = await (await fetch(USN.B + '/usenet/requestdl?token=' + encodeURIComponent(key) + '&usenet_id=' + encodeURIComponent(id) + '&file_id=' + f.id, {headers: H, signal: tmo(20000)})).json();
+    if (!d || !d.success || !d.data) throw new Error((d && (d.detail || d.error)) || 'فشل توليد رابط التحميل');
+    const fn = String(f.short_name || f.name || name || 'video.mkv').split('/').pop();
+    if (window.AndroidPlayer && typeof AndroidPlayer.download !== 'undefined') dlApp({dataset: {u: d.data, n: fn}});
+    else window.open(d.data, '_blank', 'noopener');
+  } catch (e) { toast('❌ Usenet: ' + String((e && e.message) || e).slice(0, 100), true); }
+}
+async function bgjCheckUsn(j) {
+  const key = usnKey();
+  if (!key) return {s: 'wait'};
+  const r = await (await fetch(USN.B + '/usenet/mylist?bypass_cache=true&id=' + encodeURIComponent(j.tid), {headers: {Authorization: 'Bearer ' + key}, signal: tmo(15000)})).json();
+  let x = r && r.data; if (Array.isArray(x)) x = x[0];
+  if (!x) { const st = BGJ_ST[j.tid] = BGJ_ST[j.tid] || {}; st.miss = (st.miss || 0) + 1; return {s: st.miss >= 8 ? 'gone' : 'wait'}; }
+  if ((x.download_finished || x.download_present) && (x.files || []).length) return {s: 'done', name: x.name};
+  if (/fail|error|incomplete|missing/i.test(String(x.download_state || ''))) return {s: 'err', msg: x.download_state};
+  return {s: 'wait', pct: x.progress || 0, state: x.download_state || ''};
 }
 setInterval(bgjTick, 20000);
 setTimeout(bgjTick, 3500);
