@@ -1098,8 +1098,14 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 .nvdet b{font-weight:600}.nvdet span{color:#e5e5e5}
 .nvtm{text-align:center;color:#6b7280;font-size:13px;margin:18px 0 90px}
 /* سطر الحجم ثابت الارتفاع: مفيش قفزة لما الأحجام توصل */
-.ep .sz{min-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep .sz{min-height:20px;white-space:normal;line-height:1.55}
 #eps{overflow-anchor:none}
+.agear{background:none;border:0;color:#9ca3af;font-size:18px;margin-right:8px;cursor:pointer;padding:0 4px;vertical-align:middle}
+.agm{position:fixed;inset:0;background:#000b;z-index:99999;display:flex;align-items:flex-end;justify-content:center}
+.agb{background:#161616;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;max-height:85vh;overflow:auto}
+.agb h3{margin:0 0 6px;text-align:center}
+.agb button{background:#262626;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;text-align:right;cursor:pointer}
+.agb button.dg{background:#3a1620;color:#fca5a5}
 #details #results:not(.pg){margin:6px 0 14px;padding:10px;border-radius:12px;background:#0b0b0b;border:1px solid #ffffff14}
 </style>
 </head>
@@ -3162,10 +3168,59 @@ function epMark(tmdb, s, e) {
 
 // ================= البحث: أفلام / مسلسلات =================
 const TV_ROW_N = 6;   // عدد الأعمال في الصف على التلفزيون (غيّر الرقم ده لو عاوز أكتر أو أقل)
+// الأحدث أول: أي عمل ظهر جديد في صف إضافة بيطلع في أول الصف (لمدة 7 أيام) بعدين الباقي بترتيبه
+function newFirst(rid, list) {
+  try {
+    const k = 'fseen:' + rid, now = Date.now(), wk = now - 7 * 86400000;
+    const m = JSON.parse(localStorage.getItem(k) || '{}'), first = !Object.keys(m).length;
+    const idOf = t => String(t.id || t.imdb || t.title);
+    let ch = false;
+    list.forEach(t => { const i = idOf(t); if (!m[i]) { m[i] = first ? 1 : now; ch = true; } });   // أول فتح: كله «قديم»، وأي جديد بعد كده بيتسجّل بوقته
+    if (ch) { const ks = Object.keys(m); if (ks.length > 500) ks.sort((a, b) => m[a] - m[b]).slice(0, ks.length - 500).forEach(x => delete m[x]); localStorage.setItem(k, JSON.stringify(m)); }
+    const fresh = list.filter(t => m[idOf(t)] > wk).sort((a, b) => m[idOf(b)] - m[idOf(a)]);
+    return fresh.concat(list.filter(t => !(m[idOf(t)] > wk)));
+  } catch (x) { return list; }
+}
+async function addonGear(aid) {
+  if (ROLE !== 'admin') return;
+  try { if (!ST.items || !ST.items.length) await loadStremio(); } catch (x) {}
+  const a = (ST.items || []).find(x => x.id === aid);
+  const old = $('agm'); if (old) old.remove();
+  const m = document.createElement('div'); m.id = 'agm'; m.className = 'agm';
+  m.onclick = e => { if (e.target === m) m.remove(); };
+  const bt = (t, act, cls) => '<button' + (cls ? ' class="' + cls + '"' : '') + ' onclick="agmDo(\'' + act + '\',\'' + esc(aid) + '\')">' + t + '</button>';
+  m.innerHTML = '<div class="agb"><h3>⚙ ' + esc(a ? a.name : 'الإضافة') + '</h3>' +
+    bt('✏️ تعديل الاسم / الرابط', 'edit') + bt('⬆️ تقديمها في الترتيب', 'up') + bt('⬇️ تأخيرها في الترتيب', 'down') +
+    bt(a && a.solo ? '🔓 إلغاء العزل (تشتغل مع الباقي)' : '🔒 عزلها (تشتغل لوحدها)', 'solo') +
+    bt('➕ إضافة إضافة جديدة', 'add') + bt('🗑 حذف الإضافة', 'del', 'dg') +
+    '<button onclick="document.getElementById(\'agm\').remove()">إغلاق</button></div>';
+  document.body.appendChild(m);
+}
+async function agmDo(act, aid) {
+  const m = $('agm'); if (m) m.remove();
+  const a = (ST.items || []).find(x => x.id === aid);
+  try {
+    if (act === 'edit') await stEdit(aid);
+    else if (act === 'up' || act === 'down') await stMove(aid, act);
+    else if (act === 'solo') await stSolo(aid, !(a && a.solo));
+    else if (act === 'del') await stDel(aid);
+    else if (act === 'add') {
+      const u = prompt('الصق رابط الإضافة (manifest.json أو stremio://...):', '');
+      if (!u || !u.trim()) return;
+      const d = await stCall(null, '/stremio/addon', {urls: u.trim()});
+      if (d && d.error) return alert(d.error);
+      alert((d.added ? 'اتضافت ✅' : 'مفيش إضافة جديدة (موجودة بالفعل)') + ((d.errs || []).length ? '\n\n⚠️ ' + d.errs.join('\n') : ''));
+    }
+    toast('✅ تمام، بحدّث الصفحة...');
+    setTimeout(() => location.reload(), 700);
+  } catch (x) { toast('فشل', true); }
+}
 function row(title, list, rid) {
   if (!list.length) return '';
+  const _aid = (list.find(t => t.aid) || {}).aid;
+  if (_aid && rid) list = newFirst(rid, list);
   if (rid && isTv() && list.length > TV_ROW_N) list = list.slice(0, TV_ROW_N);     // التلفزيون: 6 أعمال بس في الصف + زرار «المزيد»
-  return '<h3 class="sec">' + title + '</h3><div class="hrow">' + list.map(t =>
+  return '<h3 class="sec">' + title + (ROLE === 'admin' && _aid ? ' <button class="agear" aria-label="إعدادات الإضافة" onclick="addonGear(\'' + esc(_aid) + '\')">⚙</button>' : '') + '</h3><div class="hrow">' + list.map(t =>
     (t.id ? '<div class="poster"' + faAttr(t) + ' onclick="' + (t.aid ? 'faSet(this);' : '') + 'openDetails(\'' + t.type + '\',' + t.id + ')">'
       : t.imdb ? '<div class="poster"' + faAttr(t) + ' data-i="' + esc(t.imdb) + '" data-t="' + esc(t.type) + '" onclick="' + (t.aid ? 'faSet(this);' : '') + 'openImdb(this.dataset.i,this.dataset.t)">'
       : '<div class="poster"' + faAttr(t) + ' data-q="' + esc(t.title) + '" data-y="' + esc(t.year) + '" data-t="' + esc(t.type) + '" onclick="' + (t.aid ? 'faSet(this);' : '') + 'openLookup(this)">') +
@@ -3278,7 +3333,7 @@ async function openDetails(type, id) {
         if (d.imdb || lib0) {
           playBlock = '<div class="nvact"><button class="nvmore" aria-label="اختيار الجودة" onclick="playOpen()">⋯</button><button class="nvplay" onclick="quickPlay()">تشغيل ▶</button></div>' +
             '<button class="search-btn nfg" onclick="quickDownload()">⬇ تنزيل</button>' +
-            (d.imdb ? '<div class="sz wait msz nfsz" id="tvMsz"></div>' : '') +
+            ((d.imdb || d.id) ? '<div class="sz wait msz nfsz" id="tvMsz"></div>' : '') +
             (lib0 ? '<div class="libhit">📚 متوفر في مكتبتك</div>' : '');
         }
         if (!faOn() && stOK() && (ADV() || !d.imdb)) playBlock += '<button class="search-btn nfg" style="margin-top:8px" onclick="stGo()">🧩 نتايج إضافات Stremio</button>';
@@ -3323,7 +3378,7 @@ async function openDetails(type, id) {
         box.insertBefore(W, rel);
       } catch (x) {}
     }
-    if (d.type === 'movie' && $('tvMsz') && d.imdb) tvSize($('tvMsz'), null, null);
+    if (d.type === 'movie' && $('tvMsz') && (d.imdb || d.id)) tvSize($('tvMsz'), null, null);
     if (d.type === 'tv' && d.seasons.length) loadSeason(d.seasons[0].n);
     if (d.type === 'tv' && ROLE === 'admin') setTimeout(() => { if (cur && cur.id === d.id) smapFillSeries(d.id); }, 1500);
     loadRelated(d.type, d.id);
@@ -6043,7 +6098,7 @@ async function tvSize(el, s, e) {
   tvSzSet(el, '⏳ بحسب حجم النسخة...', 'wait');
   try {
     const v = await bestVer(s, e);
-    const r = v ? {t: '📦 ' + fmtSize(v.size) + ' · ' + qOf(v), c: 'ok'} : {t: '', c: 'bad'};
+    const r = v ? {t: verDetailTxt(v), c: 'ok'} : {t: '', c: 'bad'};
     TVSZ[k] = r;
     szSave(id, s, e, v);                               // نسجّلها للباقي
     if (cur && cur.id === id) tvSzSet(el, r.t, r.c);
@@ -10846,6 +10901,12 @@ function qOf(v) {
   if (/720/i.test(q)) return '720p';
   if (/480|576|dvd/i.test(q)) return '480p';
   return 'أخرى';
+}
+function verDetailTxt(v) {
+  const L = {eg: '🇪🇬 مدبلج مصري', ar: '🇸🇦 مدبلج عربي', asub: '🔤 ترجمة عربي', sub: '🔤 مترجم', arsite: '🔤 ترجمة عربي', orig: '🎙 لغة أصلية', foreign: '🌐 لغة تانية', fdub: '🌐 دبلجة أجنبي'};
+  const q = qOf(v), lk = verLang(v).k;
+  const src = v._ar ? '🇪🇬 الإضافة العربي' : (v.hash ? '🧲 تورنت' : '🔗 رابط مباشر');
+  return ['📦 ' + fmtSize(v.size), q && q !== 'أخرى' ? q : (v.q || ''), L[lk] || '', v.instant ? '⚡ فوري' : '⏳ بطيء', src].filter(Boolean).join(' · ');
 }
 function verRow(v, i, best) {
   const dub = langBadge(v), ql = qOf(v);
