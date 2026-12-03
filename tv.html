@@ -3640,7 +3640,8 @@ for (i = 0; i < ch.length; i++) ch[i].className = ch[i].className.replace(/ ?\bs
 }
 function abLoad(cb) {
 SX.bindT = Date.now();
-api('/addon/binds', {timeout: 15000}, function (e, st, d) { if (!e && st === 200 && d) { if (d.binds) SX.binds = d.binds; if (d.ar !== undefined) SX.ar = d.ar || ''; } if (cb) cb(); });
+api('/addon/binds', {timeout: 30000}, function (e, st, d) { if (e || st !== 200) SX.bindT = Date.now() - 270000;   /* فشل: نعيد المحاولة بعد 30 ثانية مش 5 دقايق */
+if (!e && st === 200 && d) { if (d.binds) SX.binds = d.binds; if (d.ar !== undefined) SX.ar = d.ar || ''; } if (cb) cb(); });
 }
 function faKnown(t, id) { var k = (t === 'movie' ? 'movie' : 'tv') + ':' + id, b = (SX.binds || {})[k]; if (b) return {aid: b.aid, mid: b.mid || ''}; var m = lj('fa_own', {}); return m[k] || null; }
 function faKeep(t, id, f) {
@@ -3927,7 +3928,10 @@ function sxAddonVersions(sp, tok, cb) {
 var q = '/stremio/streams?type=' + sp.type + '&imdb=' + enc(sp.imdb || '') + '&tmdb=' + enc(sp.id || '') + '&aid=' + enc(sp.aid) + (sp.mid ? '&mid=' + enc(sp.mid) : '') + (sp.s != null ? '&s=' + sp.s + '&e=' + (sp.e || 1) : '');
 api(q, {timeout: 90000}, function (err, st, d) {
 if (tok != null && !sxAlive(tok)) return;
-if (err || st !== 200) return cb(err ? 'مفيش اتصال بالسيرفر' : ((d && d.error) || 'كود ' + st));
+if (err || st !== 200) {
+if (!sp._rt) { sp._rt = 1; return setTimeout(function () { sxAddonVersions(sp, tok, cb); }, 2500); }   /* أول طلب بيتأخر (الإضافة بتسخّن): نجرّب تاني مرة لوحدنا */
+return cb(err ? 'مفيش اتصال بالسيرفر' : ((d && d.error) || 'كود ' + st));
+}
 var res = (d && d.results) || [];
 if (!res.length) return cb((d && d.error) || 'الإضافة مرجعتش نتايج للعمل ده', []);
 var vs = res.map(function (x) { return sxMix(x, {instant: !!(x.ref || x.cached)}); });
@@ -3944,7 +3948,10 @@ fin2(set);
 }
 /* أي مسلسل/فيلم يعدّي على الإضافة العربي الأول، ولو مفيش نتايج يكمّل على باقي المصادر والتورنت */
 function sxVersions(sp, tok, cb) {
-if (sp && sp.aid) return sxAddonVersions(sp, tok, cb);
+if (sp && sp.aid) return sxAddonVersions(sp, tok, function (err, list) {   /* مربوط بالإضافة العربي: لو الحلقة مش عندها نكمّل على باقي المصادر */
+if (!err && list && list.length) return cb(null, list);
+sxVersionsT(sp, tok, cb);
+});
 if (sp && SX.ar && sp.id) {
 var spa = {}, k; for (k in sp) spa[k] = sp[k]; spa.aid = SX.ar; spa.mid = '';
 return sxAddonVersions(spa, tok, function (err, list) {
