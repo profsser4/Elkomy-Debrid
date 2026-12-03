@@ -17,6 +17,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v100: وضع الشاشة (برنامج سامسونج) بقى إجباري: التنقل بالأسهم شغال دايماً من غير ما يتأثر بإعدادات قديمة أو حركة المؤشر، ويتعرّف على التطبيق كمان بـ ?tv=1 — الملف ده بيغني عن tv.html
   v99: صف «🆕 جديد» بقى بياخد كمان أي عمل سنته السنة الحالية من صفوف الإضافات، وتبويبا مسلسلات/أفلام بيعرضوا أقسام الرئيسية المخصصة (حسب النوع) + زرار للأدمن «➕ أضف صف أحدث المسلسلات/الأفلام» بيجيب الأحدث من السيرفر بسنة وترتيب
   v98: تبويبا «مسلسلات» و«أفلام»: أول صف بقى «🆕 جديد» (المسلسلات/الأفلام اللي نزلت جديد أو نزل لها حلقات)، من غير ما تدوّر عليها، والجديد بيتخزّن على الجهاز عشان يظهر فورًا
   v97: نتايج Usenet (من TorBox) بتظهر تلقائي مع نتايج البحث العادي في قسم «📰 Usenet»؛ دوس على نتيجة وهتحمّل على حسابك وتكمّل في الخلفية
@@ -687,7 +688,7 @@ body.m-tv .nwhome .hrow>.poster,body.m-tv .nwhome .hrow>.cw{contain-intrinsic-si
 #hzb .hz h2,#hzb .hz p,#hzb .hz .hm{position:relative;z-index:3}
 #hzb .hz .hb{position:relative;z-index:3}
 .htr{z-index:1!important}
-</style><script>(function(){if(/Tizen|SMART-TV|SMARTTV/i.test(navigator.userAgent)){window.IS_TIZEN=true;document.write('<script src="$WEBAPIS/webapis/webapis.js"><\/script>');}})();</script>
+</style><script>(function(){if(/Tizen|SMART-TV|SMARTTV/i.test(navigator.userAgent)||/[?&]tv=1/.test(location.search)||window.tizen){window.IS_TIZEN=true;document.write('<script src="$WEBAPIS/webapis/webapis.js"><\/script>');}})();</script>
 <script>
 /* ===== Elkomy TV Bridge (v38) — بيشتغل على تلفزيونات سامسونج (Tizen) بس ===== */
 (function () {
@@ -1117,7 +1118,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=99;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=100;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -1691,7 +1692,7 @@ function vRead() { try { const o = JSON.parse(localStorage.getItem(VKEY()) || 'n
 function vWrite(o) { try { localStorage.setItem(VKEY(), JSON.stringify(o)); } catch (e) {} }
 function vGet(k, legacy) { const o = vRead(); return (o && o[k] !== undefined) ? o[k] : localStorage.getItem(legacy); }
 const viewPref = () => vGet('m', 'vmode') || 'auto';
-const realMode = () => viewPref() === 'auto' ? autoMode() : viewPref();
+const realMode = () => window.IS_TIZEN ? 'tv' : (viewPref() === 'auto' ? autoMode() : viewPref());
 const isTv = () => realMode() === 'tv';
 const gridOn = () => { const g = vGet('g', 'vgrid'); return g === null || g === undefined ? false : g === '1'; };
 function toggleGrid() { const o = vRead() || {}; o.g = gridOn() ? '0' : '1'; vWrite(o); applyView(); }
@@ -1736,7 +1737,7 @@ let _mouseAt = 0;
   } catch (e) {}
   window.addEventListener('mousemove', e => { if (e.isTrusted) _mouseAt = Date.now(); }, true);
 })();
-const keysOff = () => { try { if (localStorage.getItem('nokeys') === '1') return true; } catch (e) {} return Date.now() - _mouseAt < 15000; };
+const keysOff = () => { if (window.IS_TIZEN) return false; try { if (localStorage.getItem('nokeys') === '1') return true; } catch (e) {} return Date.now() - _mouseAt < 15000; };
 const KEYFIX = {Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown'};
 const KEYCODES = {37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 13: 'Enter', 21: 'ArrowLeft', 22: 'ArrowRight', 23: 'Enter'};
 function evKey(e) {
