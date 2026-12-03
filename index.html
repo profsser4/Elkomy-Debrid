@@ -1564,7 +1564,7 @@ function escUrl(u) { return esc(safeUrl(u)); }
 function m3uLine(t) { return String(t == null ? '' : t).replace(/[\r\n\u2028\u2029]+/g, ' ').trim(); }
 function esc(s) {
   const m = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
-  return String(s ?? '').replace(/[&<>"']/g, c => m[c]);
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => m[c]);
 }
 function hash(s) {
   let h = 5381;
@@ -2346,12 +2346,11 @@ function releaseMedia() {
 }
 function tmo(ms) { try { if (window.AbortController) { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; } } catch (e) {} return undefined; }
 async function api(path, opt = {}) {
-  const r = await fetch(API + path, {
-    ...opt,
+  const r = await fetch(API + path, Object.assign({}, opt, {
     cache: 'no-store',
     signal: tmo(opt.timeout || 150000),
     headers: {'Content-Type': 'application/json', 'X-Token': TOK}
-  });
+  }));
   if (r.status === 401) { const j = await r.clone().json().catch(() => ({})); authFail(j); }
   if (r.status === 403) { const j = await r.clone().json().catch(() => ({})); if (j.need_contact && !$('ctBox')) { NEED_CONTACT = true; openContactGate(); } }
   return {r, d: await r.json().catch(() => ({}))};
@@ -5628,10 +5627,10 @@ async function clibGet(body, id) {
   let tid = null, li = null, tries = 0;
   while (true) {
     let res;
-    try { res = await api('/clib/play', {method: 'POST', body: JSON.stringify({...body, torrent_id: tid, li: li})}); }
+    try { res = await api('/clib/play', {method: 'POST', body: JSON.stringify(Object.assign({}, body, {torrent_id: tid, li: li}))}); }
     catch (e) { return {r: {status: 0}, d: {error: 'مش قادر أوصل للسيرفر.'}}; }
     if (id !== pullId) return null;
-    if (res.d.more && tries < 12) { body = {...body, skip: res.d.skip}; tid = null; li = null; tries++; continue; }
+    if (res.d.more && tries < 12) { body = Object.assign({}, body, {skip: res.d.skip}); tid = null; li = null; tries++; continue; }
     if (res.r.status === 202 && tries < 400) {
       $('results').innerHTML = progHTML(res.d);
       tid = res.d.torrent_id || tid;
@@ -6272,7 +6271,7 @@ async function stGo(s, e, auto) {
 // ================= ذكاء البحث (فلترة النتايج) =================
 const STOP = new Set(['the', 'of', 'a', 'an', 'and', 'in', 'on', 'to']);
 const hashOf = m => { const x = /btih:([a-f0-9]{40})/i.exec(m || ''); return x ? x[1].toLowerCase() : ''; };
-const tok = s => String(s || '').toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
+const tok = s => String(s || '').toLowerCase().split(/[\s\u0000-\u002F\u003A-\u0040\u005B-\u0060\u007B-\u00BF\u2000-\u206F\u060C\u061B\u061F\u066A-\u066D\u06D4]+/).filter(Boolean);
 
 function info(title) {
   const t = title.replace(/[._]/g, ' ');
@@ -7071,9 +7070,9 @@ async function unifiedSearch(force) {
 }
 // ---------- البحث داخل قسم واحد (أفلام / مسلسلات / كوري / كرتون / قائمتي) ----------
 const libNorm = t => String(t || '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-  .replace(/\(?\b(19|20)\d{2}\b\)?\s*$/, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  .replace(/\(?\b(19|20)\d{2}\b\)?\s*$/, ' ').replace(/[\s\u0000-\u002F\u003A-\u0040\u005B-\u0060\u007B-\u00BF\u2000-\u206F\u060C\u061B\u061F\u066A-\u066D\u06D4]+/g, ' ').trim();
 function isKoDetails(d) {
-  const f = [d.original_language, d.lang, d.language, d.origin_country, d.countries, d.country, d.spoken_languages, d.production_countries].flat(2).filter(Boolean);
+  const f = [d.original_language, d.lang, d.language, d.origin_country, d.countries, d.country, d.spoken_languages, d.production_countries].reduce(function f(a, x) { return a.concat(Array.isArray(x) ? x.reduce(f, []) : [x]); }, []).filter(Boolean);
   return f.some(v => {
     const o = (v && typeof v === 'object') ? [v.iso_639_1, v.iso_3166_1, v.name, v.english_name].filter(Boolean).join(' ') : String(v);
     return /^(ko|kr)$/i.test(o.trim()) || /korea|korean|كوري|كوريا/i.test(o);
@@ -7463,7 +7462,7 @@ async function getLink(body, id) {
   while (true) {
     let res;
     try {
-      res = await api('/generate', {method: 'POST', body: JSON.stringify({...body, torrent_id: tid})});
+      res = await api('/generate', {method: 'POST', body: JSON.stringify(Object.assign({}, body, {torrent_id: tid}))});
     } catch (e) {
       return {r: {status: 0}, d: {error: 'مش قادر أوصل للسيرفر.'}};
     }
@@ -8615,7 +8614,7 @@ async function packCall(body, label) {
   out.innerHTML = pend(label);
   const {d} = await api('/generate', {
     method: 'POST',
-    body: JSON.stringify({query: '', torrent_id: pack.torrent_id, ...body})
+    body: JSON.stringify(Object.assign({query: '', torrent_id: pack.torrent_id}, body))
   });
   return d;
 }
@@ -10921,7 +10920,7 @@ dbpInit();
 // ================= مسار التشغيل الجديد: نسخ + بث محوَّل + تحميل =================
 const VER = {list: [], s: null, e: null, showSlow: false, key: '', err: '', diag: ''};
 
-const qRank = q => ({'1080P': 0, '2160P': 1, '4K': 1, '720P': 2, '480P': 3}[q] ?? 4);
+const qRank = q => { const r = {'1080P': 0, '2160P': 1, '4K': 1, '720P': 2, '480P': 3}[q]; return r == null ? 4 : r; };
 // ===== اختيار الجودة لكل عضو (محفوظ على الجهاز لكل بروفايل) =====
 const VPK = () => 'verpref:' + (typeof UNAME !== 'undefined' ? UNAME : '') + ':' + (PID || '');
 function verPref() {
@@ -11004,7 +11003,7 @@ const VN_STOP = new Set(['مسلسل','فيلم','المسلسل','الفيلم'
 const vnNorm = t => String(t || '').toLowerCase()
   .replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
   .replace(/\b(19|20)\d{2}\b/g, ' ');
-const vnToks = t => vnNorm(t).split(/[^\p{L}\p{N}]+/u).filter(w => w && !VN_STOP.has(w) && !/^(s\d+|e\d+|s\d+e\d+|\d{3,4}p|x26[45]|h26[45]|hevc|aac|ddp?\d*|dts|ج\d+|\d+)$/i.test(w));
+const vnToks = t => vnNorm(t).split(/[\s\u0000-\u002F\u003A-\u0040\u005B-\u0060\u007B-\u00BF\u2000-\u206F\u060C\u061B\u061F\u066A-\u066D\u06D4]+/).filter(w => w && !VN_STOP.has(w) && !/^(s\d+|e\d+|s\d+e\d+|\d{3,4}p|x26[45]|h26[45]|hevc|aac|ddp?\d*|dts|ج\d+|\d+)$/i.test(w));
 const vnAr = t => /[\u0600-\u06FF]/.test(t);
 function vnNames() {
   if (!cur) return [];
