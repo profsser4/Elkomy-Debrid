@@ -16502,7 +16502,7 @@ function srcDraw() {
   const m = $('srcp'); if (!m || !cur) return;
   const top = m.scrollTop;
   const ep = SRC.s != null ? 'S' + p2(SRC.s) + 'E' + p2(SRC.e || 1) : '';
-  const shown = SRC.secs.filter(sec => !(sec.st === 'ok' && !sec.items.length));   // الإضافات اللي مفيهاش نتايج مابتظهرش
+  const shown = SRC.secs.filter(sec => !(sec.st === 'err' || (sec.st === 'ok' && !sec.items.length)));   // الإضافات اللي مفيهاش نتايج أو فيها خطأ مابتظهرش (بتظهر بس اللي متاح)
   let h = '<div class="srch"><button class="srcb" onclick="srcClose()" aria-label="رجوع">➡️</button><div class="srct">' +
     (cur.logo ? '<img src="' + esc(cur.logo) + '" alt="">' : '<b>' + esc(cur.title || '') + '</b>') + (ep ? '<small>' + ep + '</small>' : '') + '</div></div>';
   h += '<div class="srctabs"><button class="st' + (!SRC.tab ? ' on' : '') + '" onclick="srcTab(\'\')">الكل</button>' +
