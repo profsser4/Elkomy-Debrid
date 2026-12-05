@@ -20566,7 +20566,7 @@ function faQS() { return faOn() ? '&aid=' + encodeURIComponent(FAD.aid) + (FAD.m
 <script>
 // ================= 🤖 عدّل المشروع بـ Claude (للأدمن فقط) =================
 // الباك إند: ai_editor.py — كل خطوة = طلب /aiedit/step، والمتصفح هو اللي بيكرّر الخطوات لحد ما Claude يخلص.
-const AIE = {st: null, job: null, busy: false, txt: '', lost: false};
+const AIE = {st: null, job: null, busy: false, txt: '', lost: false, img: ''};
 const aieSleep = ms => new Promise(r => setTimeout(r, ms));
 const aieUsd = n => '$' + (Number(n) || 0).toFixed(2);
 function aieBoxOpen() { const b = $('aieBox'); return !!(b && b.offsetParent); }
@@ -20604,8 +20604,14 @@ function aieRender() {
   if ($('aieTxt')) AIE.txt = $('aieTxt').value;
   let h = '';
   if (s.missing && s.missing.length) h += '<div class="aie-warn"><b>ناقص في Variables:</b><br>• ' + s.missing.map(esc).join('<br>• ') + '</div>';
-  h += '<div class="aie-stat">الموديل: <b>' + esc(s.model) + '</b> · الملفات: ' + esc((s.files || []).join(' + ')) +
-    '<br>إجمالي الصرف التقديري: <b>' + aieUsd(s.usd) + '</b> (الرصيد الحقيقي في console.anthropic.com)</div>';
+  h += '<div class="aie-stat">الموديل: <b>' + esc(s.model) + '</b> · الملفات: ' + esc((s.files || []).join(' + ')) + '</div>';
+  if (s.left != null) {
+    h += '<div class="' + (s.left > 0.05 ? 'aie-ok' : 'aie-warn') + '">💰 الرصيد المتبقي: <b>' + aieUsd(s.left) + '</b> من ' + aieUsd(s.credit) +
+      ' <button class="fc" style="margin-right:8px" onclick="aieCredit()">تعديل</button><br><small>تقديري من التوكنز — الحقيقي في console.anthropic.com</small></div>';
+  } else {
+    h += '<div class="aie-warn">💰 اكتب الرصيد اللي شحنته في Anthropic (بالدولار) عشان أحسبلك الباقي بعد كل تعديل:<div class="aie-row"><input id="aieCr" class="search-input" type="text" inputmode="decimal" placeholder="مثلًا 5" style="margin:0"><button class="search-btn btn-blue" onclick="aieCredit(1)">حفظ</button></div></div>';
+  }
+  if (j && j.status !== 'running') h += '<div class="aie-stat">اتصرف في آخر طلب: <b>' + aieUsd(j.usd) + '</b>' + (s.left != null ? ' · الباقي: <b>' + aieUsd(s.left) + '</b>' : '') + '</div>';
   const st = j && j.status;
   if (st === 'running') {
     h += '<div class="aie-sum">⏳ Claude شغّال… خطوة ' + (j.turn || 0) + ' من ' + (j.max_turns || 0) + ' · ' + aieUsd(j.usd) + '<br><small style="color:var(--mut)">' + esc(j.req) + '</small></div>' +
@@ -20632,6 +20638,8 @@ function aieRender() {
   }
   if (st !== 'running' && !(st === 'review' && !j.noop)) {
     h += '<textarea id="aieTxt" class="search-input" rows="5" style="resize:vertical;line-height:1.8" placeholder="اكتب التعديل أو الإضافة اللي عايزها…\nمثال: ضيف زرار «نسخ اللينك» جنب كل حلقة في صفحة المسلسل">' + esc(AIE.txt) + '</textarea>' +
+      '<div class="aie-row" style="align-items:center"><label class="fc" style="cursor:pointer;flex:0 0 auto">📎 إرفاق صورة<input type="file" accept="image/*" style="display:none" onchange="aiePick(this)"></label>' +
+      (AIE.img ? '<img src="' + AIE.img + '" style="height:56px;border-radius:8px;flex:0 0 auto"><button class="fc" style="flex:0 0 auto" onclick="aieNoImg()">✖</button>' : '') + '</div>' +
       '<button id="aieGo" class="search-btn btn-blue" onclick="aieStart()">🤖 ابعت لـ Claude</button>';
   }
   const hist = s.hist || [];
@@ -20645,16 +20653,47 @@ function aieRender() {
   el.innerHTML = h;
 }
 
+function aiePick(inp) {
+  const f = inp.files && inp.files[0];
+  if (!f) return;
+  const fr = new FileReader();
+  fr.onload = function () {
+    const im = new Image();
+    im.onload = function () {
+      const k = Math.min(1, 1000 / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      let q = 0.72, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 400000 && q > 0.35) { q -= 0.12; out = c.toDataURL('image/jpeg', q); }
+      if (out.length > 440000) { alert('الصورة كبيرة، جرّب صورة أصغر'); return; }
+      AIE.img = out; aieRender();
+    };
+    im.onerror = function () { alert('مش قادر أقرا الصورة'); };
+    im.src = fr.result;
+  };
+  fr.readAsDataURL(f);
+}
+function aieNoImg() { AIE.img = ''; aieRender(); }
+
+async function aieCredit(fromInput) {
+  let v = fromInput ? $('aieCr').value : prompt('الرصيد اللي معاك دلوقتي في Anthropic بالدولار؟', '');
+  v = parseFloat(String(v || '').replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(',', '.'));
+  if (!(v >= 0)) return;
+  try { await api('/aiedit/credit', {method: 'POST', body: JSON.stringify({amount: v})}); } catch (e) { alert('مفيش اتصال'); }
+  aieLoad(true);
+}
+
 async function aieStart() {
   const t = ($('aieTxt').value || '').trim();
   if (t.length < 5) { alert('اكتب التعديل المطلوب الأول'); return; }
   const b = $('aieGo');
   if (b) { b.disabled = true; b.textContent = '⏳ بجهّز الملفات من GitHub...'; }
   let res;
-  try { res = await api('/aiedit/start', {method: 'POST', body: JSON.stringify({request: t}), timeout: 90000}); }
+  try { res = await api('/aiedit/start', {method: 'POST', body: JSON.stringify({request: t, image: AIE.img}), timeout: 90000}); }
   catch (e) { alert('مفيش اتصال بالسيرفر'); aieLoad(true); return; }
   if (!res.r.ok || !res.d.ok) { alert(res.d.error || 'فشل البدء'); aieLoad(true); return; }
-  AIE.txt = '';
+  AIE.txt = ''; AIE.img = '';
   AIE.lost = false;
   await aieLoad();
 }
