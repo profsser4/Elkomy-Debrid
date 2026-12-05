@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<html lang="ar" dir="rtl"><head><!--TORFLIX-TV-PAGE--><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TorFlix</title>
 <script src="$WEBAPIS/webapis/webapis.js"></script>
@@ -3948,6 +3948,7 @@ fin2(set);
 }
 /* أي مسلسل/فيلم يعدّي على الإضافة العربي الأول، ولو مفيش نتايج يكمّل على باقي المصادر والتورنت */
 function sxVersions(sp, tok, cb) {
+if (!SX.bindT) return abLoad(function () { sxVersions(sp, tok, cb); });   /* لازم نعرف الإضافة العربي الأول مهما كان مدخل التشغيل (استكمال/بحث/...) */
 if (sp && sp.aid) return sxAddonVersions(sp, tok, function (err, list) {   /* مربوط بالإضافة العربي: لو الحلقة مش عندها نكمّل على باقي المصادر */
 if (!err && list && list.length) return cb(null, list);
 sxVersionsT(sp, tok, cb);

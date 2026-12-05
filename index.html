@@ -4742,6 +4742,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v101: شاشة الإضافات بكروت (تشغيل/تعطيل، تحديث، إعدادات، ترتيب)، وكل ما تدخل على عمل بتشوف المصادر (تبويب لكل إضافة) وتختار، واللينك اللي اخترته بيتحفظ ويكمّل عليه الاستكمال والتحميل
   v100: «الجديد» بيفضل أسبوع بس وبعدين بيختفي، والأحدث الأول، والموسم الجديد لمسلسل قديم (موسم 2025 وموسم 2026) بيظهر في الجديد، وصف «🇪🇬 جديد عربي» في تبويبي المسلسلات والأفلام + زرار الأدمن «أضف صف أحدث … العربي» (في bot.py كمان)
   v99: صف «🆕 جديد» بقى بياخد كمان أي عمل سنته السنة الحالية من صفوف الإضافات، وتبويبا مسلسلات/أفلام بيعرضوا أقسام الرئيسية المخصصة (حسب النوع) + زرار للأدمن «➕ أضف صف أحدث المسلسلات/الأفلام» بيجيب الأحدث من السيرفر بسنة وترتيب
   v98: تبويبا «مسلسلات» و«أفلام»: أول صف بقى «🆕 جديد» (المسلسلات/الأفلام اللي نزلت جديد أو نزل لها حلقات)، من غير ما تدوّر عليها، والجديد بيتخزّن على الجهاز عشان يظهر فورًا
@@ -5831,6 +5832,22 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 /* سطر الحجم ثابت الارتفاع: مفيش قفزة لما الأحجام توصل */
 .ep .sz{min-height:20px;white-space:normal;line-height:1.55}
 #eps{overflow-anchor:none}
+.adc{background:#1c1c1c;border-radius:22px;padding:16px;margin:12px 0;direction:rtl}
+.adc.off{opacity:.62}
+.adh{display:flex;align-items:center;gap:12px}
+.adlogo{width:64px;height:64px;border-radius:16px;background:#111;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;flex:none}
+.adlogo img{width:100%;height:100%;object-fit:cover}
+.adt{flex:1;min-width:0}.adt b{display:block;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adt small{color:#9ca3af}
+.adsw{position:relative;width:52px;height:30px;flex:none}.adsw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
+.adsw i{position:absolute;inset:0;border-radius:15px;background:#3a3a3a;transition:.2s}
+.adsw i:before{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.adsw input:checked+i{background:#22c55e}.adsw input:checked+i:before{left:25px}
+.ada{display:flex;gap:6px;margin:14px 0 10px;padding-bottom:12px;border-bottom:1px solid #ffffff14;flex-wrap:wrap}
+.ada button{background:#262626;border:0;color:#fff;border-radius:12px;width:44px;height:40px;font-size:18px;cursor:pointer}
+.ada button.r{color:#f472b6}.ada button.on{background:#16a34a}.ada button:disabled{opacity:.35}
+.adchips{display:flex;gap:8px;flex-wrap:wrap}.adchips span{background:#262626;border-radius:16px;padding:7px 14px;font-size:14px}
+.adchips span.ok{background:#14532d;color:#bbf7d0}.adchips span.bad{background:#3a1620;color:#fca5a5}
+.addesc{color:#a3a3a3;line-height:1.7;margin:12px 0 4px}.adtypes{color:#737373;display:block;margin-top:6px}
 .agear{background:none;border:0;color:#9ca3af;font-size:18px;margin-right:8px;cursor:pointer;padding:0 4px;vertical-align:middle}
 .agm{position:fixed;inset:0;background:#000b;z-index:99999;display:flex;align-items:flex-end;justify-content:center}
 .agb{background:#161616;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;max-height:85vh;overflow:auto}
@@ -5843,7 +5860,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=100;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=101;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -11444,6 +11461,7 @@ function pullTorrent(i) {
   const t = shown[i];
   if (!t) return;
   RES_INLINE = null;
+  try { pickSet(want ? want.s : null, want ? want.e : null, specOf(t)); } catch (x) {}
   const src = t.magnet;
   let base = {src: src, title: '', dr: !!t.ref, nw: !!t.nw};
   if (selected && cur) {
@@ -14158,20 +14176,49 @@ function renderSt() {
       '<button class="search-btn" onclick="stLogin(this)">🔑 تسجيل دخول واستيراد الإضافات</button>' +
       '<p style="color:var(--mut);font-size:12px">الباسورد مش بيتخزّن. بنحفظ مفتاح الجلسة بس. الحسابات اللي مسجّلة بفيسبوك أو آبل مفيش ليها باسورد.</p>';
   }
-  h += '<h3 class="sec" style="margin-top:16px">الإضافات (' + ST.items.length + ')</h3>' +
-    (ST.items.map((a, i) =>
-      '<div class="ep"><div class="b">' + esc(a.name) + '<small>' + (a.stream ? '🎞 بتدي نتايج تشغيل' : 'معلومات / كتالوج بس') + (a.solo ? ' · 🔒 معزولة (مش بتتدمج)' : '') + '</small></div>' +
-      '<div style="display:flex;flex-direction:column;gap:4px">' +
-      '<button style="padding:4px 10px"' + (i === 0 ? ' disabled' : '') + ' onclick="stMove(\'' + esc(a.id) + '\',\'up\')">▲</button>' +
-      '<button style="padding:4px 10px"' + (i === ST.items.length - 1 ? ' disabled' : '') + ' onclick="stMove(\'' + esc(a.id) + '\',\'down\')">▼</button></div>' +
-      '<button title="عزل الإضافة" style="' + (a.solo ? 'background:#16a34a;color:#fff' : '') + '" onclick="stSolo(\'' + esc(a.id) + '\',' + (a.solo ? 'false' : 'true') + ')">🔒</button>' +
-      '<button onclick="stEdit(\'' + esc(a.id) + '\')">✏️</button>' +
-      '<button style="background:var(--danger);color:#fff" onclick="stDel(\'' + esc(a.id) + '\')">🗑</button></div>').join('')
+  h += '<h3 class="sec" style="margin-top:16px">الإضافات المثبتة (' + ST.items.length + ')</h3>' +
+    (ST.items.map((a, i) => {
+      const id = esc(a.id), off = !!a.off;
+      return '<div class="adc' + (off ? ' off' : '') + '"><div class="adh">' +
+        '<label class="adsw"><input type="checkbox"' + (off ? '' : ' checked') + ' onchange="stToggle(\'' + id + '\',this.checked)"><i></i></label>' +
+        '<div class="adt"><b>' + esc(a.name) + '</b><small>' + (a.ver ? 'الإصدار ' + esc(a.ver) : (a.stream ? 'بتدي نتايج تشغيل' : 'كتالوج / معلومات')) + '</small></div>' +
+        '<div class="adlogo">' + (a.logo ? '<img src="' + esc(a.logo) + '" alt="" onerror="this.outerHTML=\'🧩\'">' : '🧩') + '</div></div>' +
+        '<div class="ada"><button class="r" title="حذف" onclick="stDel(\'' + id + '\')">🗑</button>' +
+        '<button title="إعدادات الإضافة" onclick="stCfg(\'' + id + '\')">⚙️</button>' +
+        '<button title="تحديث من الـmanifest" onclick="stRefresh(\'' + id + '\')">⟳</button>' +
+        '<button title="عزل الإضافة" class="' + (a.solo ? 'on' : '') + '" onclick="stSolo(\'' + id + '\',' + (a.solo ? 'false' : 'true') + ')">🔒</button>' +
+        '<button title="تأخير" ' + (i === ST.items.length - 1 ? 'disabled' : '') + ' onclick="stMove(\'' + id + '\',\'down\')">⬇</button>' +
+        '<button title="تقديم" ' + (i === 0 ? 'disabled' : '') + ' onclick="stMove(\'' + id + '\',\'up\')">⬆</button></div>' +
+        '<div class="adchips"><span class="' + (off ? 'bad' : 'ok') + '">' + (off ? 'معطّلة' : 'نشطة') + '</span>' +
+        ((a.res || []).length ? '<span>' + a.res.length + ' مورد</span>' : '') + (a.ncat ? '<span>' + a.ncat + ' كتالوج</span>' : '') +
+        (a.cfg ? '<span>قابلة للإعداد</span>' : '') + (a.solo ? '<span>معزولة</span>' : '') + '</div>' +
+        (a.desc ? '<p class="addesc">' + esc(a.desc) + '</p>' : '') +
+        '<small class="adtypes">' + esc([(a.types || []).join(' / '), (a.res || []).join(', '), (a.prefixes || []).length ? (a.prefixes.length + ' قاعدة للمعرّفات') : ''].filter(Boolean).join(' • ')) + '</small></div>';
+    }).join('')
       || warn('مفيش إضافات في المصدر ده. ضيف رابط إضافة' + (nv ? '' : ' أو سجّل دخول') + '.')) +
     '<textarea id="stUrl" rows="2" class="search-input ltr" style="margin-top:10px;width:100%" placeholder="رابط إضافة: https://.../manifest.json أو stremio://...  (تقدر تلزق أكتر من لينك، كل واحد في سطر)"></textarea>' +
     '<button class="search-btn btn-blue" onclick="stAdd(this)">➕ إضافة برابط (أو أكتر)</button>' +
     '<p style="color:var(--mut);font-size:12px">الحذف هنا بيشيل الإضافة من موقعك بس، مش من حساب ' + (nv ? 'Nuvio' : 'Stremio') + '. ولو الإضافة فيها مفتاح دابريد (زي Torrentio) بيتضاف تلقائياً في المزوّدين.</p>';
   el.innerHTML = h;
+}
+async function stToggle(id, on) {
+  const d = await stCall(null, '/stremio/addons/' + id + '/edit', {on: !!on});
+  if (d && d.error) alert(d.error);
+  toast(on ? '✅ الإضافة اشتغلت' : '⏸ الإضافة اتعطّلت (لسه موجودة)');
+  await loadStremio();
+}
+async function stRefresh(id) {
+  toast('⏳ بحدّث الإضافة...');
+  const d = await stCall(null, '/stremio/addons/' + id + '/refresh', {});
+  if (d && d.error) return alert(d.error);
+  toast('✅ اتحدّثت (' + d.ncat + ' كتالوج' + (d.ver ? ' · ' + d.ver : '') + ')');
+  await loadStremio();
+}
+function stCfg(id) {
+  const a = (ST.items || []).find(x => x.id === id);
+  if (!a) return;
+  if (a.cfg && a.base) window.open(String(a.base).replace(/\/manifest\.json.*$/, '').replace(/\/$/, '') + '/configure', '_blank');
+  else stEdit(id);
 }
 async function stCall(btn, path, body) {
   const old = btn ? btn.textContent : '';
@@ -15767,7 +15814,7 @@ function toggleMis() { VER.mis = !VER.mis; VER.list = VER.mis ? VER.full : VER.m
 async function fetchVersions(s, e) {
   const key = (cur ? cur.type + cur.id : '') + ':' + (s || '') + ':' + (e || '');
   if (VER.key === key && VER.list.length) return VER.list;
-  const q = '/play/versions?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb) + '&tmdb=' + cur.id +
+  const q = '/play/versions?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id +
     '&q=' + encodeURIComponent(cur.qname || cur.title || '') +
     (s ? '&s=' + s + '&e=' + (e || 1) : '');
   const {d} = await api(q);
@@ -15851,11 +15898,12 @@ function closeVP() {
 async function playOpen(s, e) {
   if (faOn()) return stGo(s, e);   // عمل من قسم إضافة: نتايجها بس
   AUTO_N = 0;
-  if (!cur || !cur.imdb) return alert('العمل ده مالوش بيانات كافية للتشغيل');
+  if (!cur || (!cur.imdb && !cur.id)) return alert('العمل ده مالوش بيانات كافية للتشغيل');
   want = s ? {s: s, e: e || null} : null;
   VER.s = s || null;
   VER.e = s ? (e || 1) : null;
-  VER.showSlow = false;
+  VER.showSlow = pickMode();
+  VER.sf = '';
   VER.qf = '';
   VER.diag = '';
   const el = vpEl();
@@ -15907,7 +15955,7 @@ function verRow(v, i, best) {
 function renderVP() {
   const el = $('vpanel');
   if (!el) return;
-  const all = VER.list, okAr = v => !VER.arOnly || verLang(v).r >= 3.5;
+  const all = VER.list, okAr = v => (!VER.arOnly || verLang(v).r >= 3.5) && (!VER.sf || srcOf(v) === VER.sf);
   const cnt = {};
   all.filter(okAr).forEach(v => { const k = qOf(v); cnt[k] = (cnt[k] || 0) + 1; });
   if (VER.qf && !cnt[VER.qf]) VER.qf = '';
@@ -15930,6 +15978,11 @@ function renderVP() {
     if (cur && cur.type === 'tv') h += '<button class="search-btn" style="margin-bottom:10px;background:#0ea5e9" onclick="dlSeries()">📦 تحميل المسلسل كامل برابط واحد (ZIP)</button>';
     h += '<button class="fc' + (VER.arOnly ? ' on' : '') + '" style="margin-bottom:10px" onclick="VER.arOnly=!VER.arOnly;renderVP()">🇪🇬 ' + (VER.arOnly ? 'عرض كل النسخ' : 'عربي بس (مدبلج / ترجمة مدمجة)') + '</button>';
     if (VER.arOnly && !fast.length && !slow.length) h += warn('مفيش نسخة عربي لده. دوس «عرض كل النسخ».');
+    { const sc = {}; all.forEach(v => { const k = srcOf(v); sc[k] = (sc[k] || 0) + 1; });
+      const ks = Object.keys(sc);
+      if (ks.length > 1) h += '<div class="vseg"><button class="vsg' + (!VER.sf ? ' on' : '') + '" onclick="VER.sf=\'\';renderVP()">الكل<b>' + all.length + '</b></button>' +
+        ks.map(k => '<button class="vsg' + (VER.sf === k ? ' on' : '') + '" onclick="VER.sf=\'' + k + '\';renderVP()">' + esc(k) + '<b>' + sc[k] + '</b></button>').join('') + '</div>'; }
+    h += '<button class="fc" style="margin:0 0 10px" onclick="togglePickMode()">🎯 اختيار المصدر يدوي: ' + (pickMode() ? 'شغّال' : 'مقفول (تشغيل تلقائي)') + '</button>';
     const qs = ['4K', '1080p', '720p', '480p', 'أخرى'].filter(k => cnt[k]);
     const qn = k => k === '1080p' ? '1080' : k === '720p' ? '720' : k === '480p' ? '480' : k;
     if (qs.length > 1) h += '<div class="vseg"><button class="vsg' + (!VER.qf ? ' on' : '') + '" onclick="VER.qf=\'\';renderVP()">الكل</button>' +
@@ -16002,6 +16055,7 @@ function playVersion(i) {
   if (!v) return;
   closeVP();
   window.PICK = {spec: specOf(v)};
+  pickSet(VER.s, VER.e, window.PICK.spec);
   if (isTv()) return startPlay(window.PICK.spec, 'watch');
   if (window.AndroidPlayer) return pickGo('native');
   return startPlay(window.PICK.spec, 'watch');
@@ -16063,6 +16117,7 @@ async function dlVersion(i) {
   if (!v) return;
   closeVP();
   const spec = specOf(v);
+  pickSet(VER.s, VER.e, spec);
   const d = await startPlay(spec, 'download');
   if (d) {
     // بنجهّز بيانات العمل عشان الترجمة تتحمّل بنفس اسم الفيلم
@@ -16324,8 +16379,35 @@ async function playBest(s, e) {
   }
   return go(s, e, true, true, true);
 }
+// ===== المصادر الأول: كل ما تدخل على عمل بتشوف المصادر وتختار، واللي تختاره بيتحفظ للاستكمال والتحميل =====
+const pickMode = () => localStorage.getItem('pickmode') !== '0';
+function togglePickMode() {
+  localStorage.setItem('pickmode', pickMode() ? '0' : '1');
+  toast(pickMode() ? '🎯 المصادر هتظهر قدامك تختار' : '⚡ تشغيل تلقائي لأحسن نسخة');
+  try { renderVP(); } catch (x) {}
+}
+const pickKey = (s, e) => 'pick:' + (cur ? cur.type + ':' + cur.id : '') + ':' + (s || 0) + ':' + (e || 0);
+function pickSet(s, e, spec) { try { if (cur && spec) localStorage.setItem(pickKey(s, e), JSON.stringify({spec: spec, ts: Date.now()})); } catch (x) {} }
+function pickGet(s, e) {
+  try {
+    const o = JSON.parse(localStorage.getItem(pickKey(s, e)) || 'null');
+    if (!o || !o.spec) return null;
+    if (o.spec.ref && Date.now() - o.ts > 5 * 3600 * 1000) return null;   // روابط الإضافات بتنتهي بعد كام ساعة
+    return o.spec;
+  } catch (x) { return null; }
+}
+function playSpec(spec) {
+  window.PICK = {spec: spec};
+  if (isTv()) return startPlay(spec, 'watch');
+  if (window.AndroidPlayer) return pickGo('native');
+  return startPlay(spec, 'watch');
+}
+function openSources(s, e) { return faOn() ? stGo(s, e) : playOpen(s, e); }
+const srcOf = v => v._ar ? 'العربي' : String(v.addon || v.indexer || v.src || (v.hash ? 'تورنت' : 'روابط')).replace(/['"<>]/g, '').slice(0, 24);
 async function quickPlay(s, e) {
-  if (faOn()) return stDirect(s, e, 'play');   // عمل من قسم إضافة: نتايجها بس، تشغيل مباشر
+  const pk = pickGet(s, e);
+  if (pk) return playSpec(pk);   // نفس اللينك اللي اخترته قبل كده
+  if (faOn()) return pickMode() ? stGo(s, e) : stDirect(s, e, 'play');   // عمل من قسم إضافة: نتايجها
   const lh = libFor(cur, s, e);
   if (lh) {
     const ok = await libPlayFirst(lh, s, e);
@@ -16334,6 +16416,7 @@ async function quickPlay(s, e) {
     if (!cur.imdb) return go(s, e, true, true, true);
   }
   if (s != null && e != null && cur && cur.id && smapSpec(cur.id, s, e)) return go(s, e, true);   // حلقة مضافة للسلسلة: بتتشغّل بنفس طريقتها
+  if (pickMode()) return openSources(s, e);   // قايمة المصادر قدامك
   if (await arFirst(s, e, 'play')) return;   // الإضافة العربي الأول
   if (cur && !cur.imdb) return go(s, e, true, false, false, true);   // عمل من غير IMDb: بحث تورنت بالاسم وتشغيل أحسن نتيجة تلقائي
   if (!window.AndroidPlayer) return playBest(s, e);
@@ -16350,6 +16433,16 @@ async function bestVer(s, e) {
 }
 async function quickDownload(s, e) {
   if (noDl()) return;
+  { const pk = pickGet(s, e);
+    if (pk) {   // نفس اللينك اللي اخترته
+      const d = await startPlay(pk, 'download');
+      if (d) {
+        PLAY = Object.assign({title: '', poster: '', year: '', type: null, tmdb: null, s: null, e: null}, baseFromCur(pk),
+          {fname: d.name || '', url: d.direct, hls: '', resume: 0, sub: null, subx: '', subOff: false});
+        await dlAuto(d, pk);
+      }
+      return;
+    } }
   if (faOn()) return stDirect(s, e, 'dl');   // عمل من قسم إضافة: تحميل مباشر من نتايجها
   const lh = libFor(cur, s, e);
   if (lh) {
@@ -20171,6 +20264,7 @@ function dlSeasonBtn(n) {
   return '<button class="search-btn" style="margin-bottom:10px;background:#16a34a" onclick="dlSeason(' + n + ')">⬇ تحميل الموسم ' + n + ' كله (' + SEPS[n].length + ' حلقة)</button>';
 }
 async function dlSpecFor(s, e) {
+  { const pk = pickGet(s, e); if (pk) return Object.assign({}, pk, {s: s, e: e, slow: false}); }
   const sm = smapSpec(cur.id, s, e);
   if (sm) return Object.assign({}, sm, {s: s, e: e, slow: false});
   const aid = faOn() ? FAD.aid : AR_AID;
