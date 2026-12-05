@@ -4742,6 +4742,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v102: صفحة مصادر جديدة بملء الشاشة (زي Nuvio): تبويب لكل إضافة جنب بعض + نتايج كل إضافة تحت اسمها، وأي «تغيير نسخة» بيفتحها بدل ما ينزل تحت، والحلقات اللي بعد كده بتاخد نفس المصدر اللي اخترته أول مرة
   v101: شاشة الإضافات بكروت (تشغيل/تعطيل، تحديث، إعدادات، ترتيب)، وكل ما تدخل على عمل بتشوف المصادر (تبويب لكل إضافة) وتختار، واللينك اللي اخترته بيتحفظ ويكمّل عليه الاستكمال والتحميل
   v100: «الجديد» بيفضل أسبوع بس وبعدين بيختفي، والأحدث الأول، والموسم الجديد لمسلسل قديم (موسم 2025 وموسم 2026) بيظهر في الجديد، وصف «🇪🇬 جديد عربي» في تبويبي المسلسلات والأفلام + زرار الأدمن «أضف صف أحدث … العربي» (في bot.py كمان)
   v99: صف «🆕 جديد» بقى بياخد كمان أي عمل سنته السنة الحالية من صفوف الإضافات، وتبويبا مسلسلات/أفلام بيعرضوا أقسام الرئيسية المخصصة (حسب النوع) + زرار للأدمن «➕ أضف صف أحدث المسلسلات/الأفلام» بيجيب الأحدث من السيرفر بسنة وترتيب
@@ -5832,6 +5833,21 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 /* سطر الحجم ثابت الارتفاع: مفيش قفزة لما الأحجام توصل */
 .ep .sz{min-height:20px;white-space:normal;line-height:1.55}
 #eps{overflow-anchor:none}
+.srcp{position:fixed;inset:0;background:#000;z-index:99990;overflow-y:auto;display:none;direction:rtl;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.srch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 18px) 0 14px;position:relative}
+.srcb{position:absolute;right:0;top:calc(env(safe-area-inset-top,0px) + 14px);background:#1c1c1c;color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:20px}
+.srct{text-align:center;padding:6px 56px 0}.srct img{max-width:78%;max-height:90px;object-fit:contain}.srct b{font-size:26px}.srct small{display:block;color:#9ca3af;margin-top:4px;font-size:15px}
+.srctabs{display:flex;gap:10px;overflow-x:auto;padding:6px 0 14px;position:sticky;top:0;background:#000;z-index:2}
+.srctabs .st{flex:none;background:#1c1c1c;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;cursor:pointer;white-space:nowrap}
+.srctabs .st.on{background:#f5f5f5;color:#000;font-weight:700}.srctabs .st b{font-weight:600;opacity:.7;margin-right:4px}
+.spn{display:inline-block;width:12px;height:12px;border:2px solid #888;border-top-color:transparent;border-radius:50%;animation:spn .8s linear infinite;vertical-align:middle}
+@keyframes spn{to{transform:rotate(360deg)}}
+.srcsec{margin:8px 0 18px}.srcsh{font-size:20px;font-weight:800;margin:8px 4px 10px;display:flex;justify-content:space-between;align-items:center}.srcsh span{font-size:13px;color:#9ca3af;font-weight:500}
+.sc{background:#161616;border-radius:18px;padding:14px 16px;margin:10px 0;cursor:pointer}
+.sc .sct{font-weight:800;font-size:17px}.sc .scn{color:#cfcfcf;margin:6px 0;line-height:1.55;word-break:break-word}.sc .scm{color:#9ca3af;font-size:14px;line-height:1.6}
+.sc .scb{display:flex;gap:8px;margin-top:10px}.sc .scb button{flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;background:#22c55e;color:#fff;cursor:pointer}.sc .scb button+button{background:#2a2a2a}
+.sc.err{color:#fca5a5;cursor:default}.sc.err span{display:block;margin-top:6px}.sc.empty{color:#9ca3af;cursor:default}
+.srcman{width:100%;margin-top:10px}
 .adc{background:#1c1c1c;border-radius:22px;padding:16px;margin:12px 0;direction:rtl}
 .adc.off{opacity:.62}
 .adh{display:flex;align-items:center;gap:12px}
@@ -5860,7 +5876,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=101;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=102;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -7851,6 +7867,7 @@ function nvDetails(d) {
 // نتايج النسخ والأحجام بتتفتح تحت الحلقة نفسها (من غير ما الصفحة تنزل لتحت)
 let RES_INLINE = null, RES_HOME = null;
 function placeResults(s, e) {
+  s = null;   // ملغي: مفيش نتايج بتنزل تحت الصفحة، كله بيفتح صفحة جديدة
   const r = $('results'); if (!r) return;
   if (!RES_HOME) RES_HOME = {p: r.parentNode, n: r.nextSibling};
   if (s == null) {
@@ -10941,6 +10958,7 @@ function go(s, e, auto, skipSt, skipNew, arDone) {
     smapTry({title: cur.title || cur.name, poster: cur.poster, year: cur.year, type: 'tv', tmdb: cur.id, imdb: cur.imdb || '', qn: cur.qname || ''}, s, e);
     return;
   }
+  if (auto && !skipSt && !arDone && s != null && cur && seriesSrcGet()) return sameSrcFirst(s, e, 'play').then(ok => ok || go(s, e, auto, skipSt, skipNew, true));   // نفس المصدر اللي اشتغلت عليه
   if (auto && !skipSt && !arDone && AR_AID && !faOn() && cur && (cur.id || cur.imdb)) return arFirst(s, e, 'play').then(ok => ok || go(s, e, auto, skipSt, skipNew, true));   // العربي الأول
   if (auto && !skipSt && (ST.n > 0 || ROLE !== 'admin') && cur && (cur.id || cur.imdb)) return stGo(s, e, true);   // TMDB أول وأساسي: إضافات TMDB الأول
   if (auto && !skipNew && cur && cur.imdb) return playBest(s, e);   // مسار IMDb بقى احتياطي بعد TMDB
@@ -16402,11 +16420,118 @@ function playSpec(spec) {
   if (window.AndroidPlayer) return pickGo('native');
   return startPlay(spec, 'watch');
 }
-function openSources(s, e) { return faOn() ? stGo(s, e) : playOpen(s, e); }
+function openSources(s, e) { return srcPage(s, e); }
 const srcOf = v => v._ar ? 'العربي' : String(v.addon || v.indexer || v.src || (v.hash ? 'تورنت' : 'روابط')).replace(/['"<>]/g, '').slice(0, 24);
+// ===== صفحة المصادر (زي Nuvio): صفحة جديدة، الإضافات جنب بعض، ونتايج كل إضافة تحت اسمها =====
+const SRC = {s: null, e: null, tab: '', secs: [], seq: 0};
+const srcKey = () => 'psrc:' + (cur ? cur.type + ':' + cur.id : '');
+function seriesSrcSet(aid, name) { try { localStorage.setItem(srcKey(), JSON.stringify({aid: aid, name: name})); } catch (x) {} }
+function seriesSrcGet() { try { const o = JSON.parse(localStorage.getItem(srcKey()) || 'null'); return o && o.aid ? o : null; } catch (x) { return null; } }
+async function sameSrcFirst(s, e, mode) {
+  const o = seriesSrcGet();
+  if (!o || s == null || !cur) return false;
+  try { return !!(await stDirect(s, e, mode, o.aid)); } catch (x) { return false; }
+}
+function srcPage(s, e, tab) {
+  if (!cur || (!cur.imdb && !cur.id)) return alert('العمل ده مالوش بيانات كافية للتشغيل');
+  SRC.s = s == null ? null : s;
+  SRC.e = SRC.s == null ? null : (e || 1);
+  SRC.tab = tab || '';
+  SRC.secs = [];
+  want = SRC.s != null ? {s: SRC.s, e: SRC.e} : null;
+  VER.s = SRC.s; VER.e = SRC.e;
+  let m = $('srcp');
+  if (!m) { m = document.createElement('div'); m.id = 'srcp'; m.className = 'srcp'; document.body.appendChild(m); }
+  m.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+  const my = ++SRC.seq;
+  srcDraw();
+  srcLoad(my);
+}
+function srcClose() { const m = $('srcp'); if (m) m.style.display = 'none'; SRC.seq++; document.body.style.overflow = ''; }
+function srcTab(k) { SRC.tab = k; srcDraw(); const m = $('srcp'); if (m) m.scrollTop = 0; }
+async function srcLoad(my) {
+  try { if (!ABIND_OK) await abindLoad(); } catch (x) {}
+  if (my !== SRC.seq) return;
+  const q = '/stremio/streams?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id +
+    (SRC.s != null ? '&s=' + SRC.s + '&e=' + (SRC.e || 1) : '');
+  SRC.secs = (ABSTREAMS || []).map(a => ({k: a.id, name: a.name, st: 'load', items: [], err: ''}));
+  SRC.secs.push({k: '_tor', name: '🧲 تورنت', st: 'load', items: [], err: ''});
+  srcDraw();
+  SRC.secs.forEach(sec => {
+    (async () => {
+      try {
+        if (sec.k === '_tor') {
+          const list = await fetchVersions(SRC.s, SRC.e);
+          const seen = new Set();
+          SRC.secs.forEach(o => (o.items || []).forEach(v => v.hash && seen.add(String(v.hash).toLowerCase())));
+          sec.items = (list || []).filter(v => !v._ar && !(v.hash && seen.has(String(v.hash).toLowerCase())));
+        } else {
+          const rr = await api(q + '&aid=' + encodeURIComponent(sec.k));
+          if (!rr.r.ok) throw new Error((rr.d && rr.d.error) || 'الإضافة مش بترد');
+          sec.items = ((rr.d && rr.d.results) || []).map(x => Object.assign({}, x, {instant: !!(x.ref || x.cached)}));
+          if (!sec.items.length) sec.err = (rr.d && rr.d.error) || '';
+        }
+        sec.items.sort((a, b) => (b.instant ? 1 : 0) - (a.instant ? 1 : 0) || (b.size || 0) - (a.size || 0));
+        sec.st = 'ok';
+      } catch (x) { sec.st = 'err'; sec.err = String((x && x.message) || x).slice(0, 120); }
+      if (my === SRC.seq) srcDraw();
+    })();
+  });
+}
+function srcDraw() {
+  const m = $('srcp'); if (!m || !cur) return;
+  const top = m.scrollTop;
+  const ep = SRC.s != null ? 'S' + p2(SRC.s) + 'E' + p2(SRC.e || 1) : '';
+  let h = '<div class="srch"><button class="srcb" onclick="srcClose()" aria-label="رجوع">➡️</button><div class="srct">' +
+    (cur.logo ? '<img src="' + esc(cur.logo) + '" alt="">' : '<b>' + esc(cur.title || '') + '</b>') + (ep ? '<small>' + ep + '</small>' : '') + '</div></div>';
+  h += '<div class="srctabs"><button class="st' + (!SRC.tab ? ' on' : '') + '" onclick="srcTab(\'\')">الكل</button>' +
+    SRC.secs.map(sec => '<button class="st' + (SRC.tab === sec.k ? ' on' : '') + '" onclick="srcTab(\'' + esc(sec.k) + '\')">' + esc(sec.name) +
+      (sec.st === 'ok' && sec.items.length ? ' <b>' + sec.items.length + '</b>' : sec.st === 'load' ? ' <i class="spn"></i>' : sec.st === 'err' ? ' ⚠' : '') + '</button>').join('') +
+    '<button class="st rf" onclick="srcPage(SRC.s,SRC.e,SRC.tab)" aria-label="تحديث">⟳</button></div>';
+  h += '<div class="srcbody">';
+  SRC.secs.filter(sec => !SRC.tab || sec.k === SRC.tab).forEach(sec => {
+    const si = SRC.secs.indexOf(sec);
+    h += '<div class="srcsec"><div class="srcsh">' + esc(sec.name) + (sec.st === 'load' ? '<span>جارٍ الجلب...</span>' : '') + '</div>';
+    if (sec.st === 'err') h += '<div class="sc err"><b>' + esc(sec.name) + ' · خطأ</b><span>' + esc(sec.err || 'فشل') + '</span></div>';
+    else if (sec.st === 'ok' && !sec.items.length) h += '<div class="sc empty">مفيش نتايج' + (sec.err ? ' · ' + esc(sec.err) : '') + '</div>';
+    sec.items.forEach((v, ii) => {
+      const q = qOf(v);
+      h += '<div class="sc" onclick="srcPlay(' + si + ',' + ii + ')"><div class="sct">' + esc(q !== 'أخرى' ? q : (v.q || 'HD')) + ' | ' + (v.instant ? '⚡' : '⏳') + '</div>' +
+        '<div class="scn">' + esc(v.title || v.name || '') + '</div><div class="scm">' + esc(verDetailTxt(v)) + (v.seeders ? ' · 👤 ' + v.seeders : '') + '</div>' +
+        '<div class="scb"><button onclick="event.stopPropagation();srcPlay(' + si + ',' + ii + ')">▶ تشغيل</button>' +
+        '<button onclick="event.stopPropagation();srcPlay(' + si + ',' + ii + ',1)">⬇ تحميل</button></div></div>';
+    });
+    h += '</div>';
+  });
+  h += '<button class="fc srcman" onclick="srcClose();goManual(SRC.s,SRC.e)">🔍 بحث يدوي في التورنت بالاسم</button>' +
+    '<button class="fc srcman" onclick="togglePickMode();srcClose()">⚡ تشغيل تلقائي بدل قايمة المصادر</button></div>';
+  m.innerHTML = h;
+  m.scrollTop = top;
+}
+async function srcPlay(si, ii, dl) {
+  const sec = SRC.secs[si], v = sec && sec.items[ii];
+  if (!v) return;
+  if (dl ? noDl() : noWatch()) return;
+  const spec = specOf(v);
+  pickSet(SRC.s, SRC.e, spec);                                   // نفس اللينك للاستكمال والتحميل
+  if (sec.k !== '_tor') seriesSrcSet(sec.k, sec.name); else seriesSrcSet('', '');   // والحلقات اللي بعد كده من نفس المصدر
+  srcClose();
+  if (dl) {
+    const d = await startPlay(spec, 'download');
+    if (d) {
+      PLAY = Object.assign({title: '', poster: '', year: '', type: null, tmdb: null, s: null, e: null}, baseFromCur(spec),
+        {fname: d.name || '', url: d.direct, hls: '', resume: 0, sub: null, subx: '', subOff: false});
+      await dlAuto(d, spec);
+    }
+    return;
+  }
+  return playSpec(spec);
+}
 async function quickPlay(s, e) {
   const pk = pickGet(s, e);
-  if (pk) return playSpec(pk);   // نفس اللينك اللي اخترته قبل كده
+  if (pk) { want = s != null ? {s: s, e: e || null} : null; return playSpec(pk); }   // نفس اللينك اللي اخترته قبل كده
+  if (s != null && await sameSrcFirst(s, e, 'play')) return;   // نفس المصدر اللي اشتغلت عليه أول مرة
   if (faOn()) return pickMode() ? stGo(s, e) : stDirect(s, e, 'play');   // عمل من قسم إضافة: نتايجها
   const lh = libFor(cur, s, e);
   if (lh) {
@@ -20222,13 +20347,13 @@ async function stFallback(s, e, mode) {
 async function stDirect(s, e, mode, soft) {
   if (!cur || (!cur.imdb && !cur.id)) return false;
   if (mode === 'dl' ? noDl() : noWatch()) return !!soft;
-  toast(soft ? '🔎 بدوّر في الإضافة العربي الأول...' : (mode === 'dl' ? '⬇️ بجهّز التحميل...' : '▶️ بجهّز التشغيل...'));
+  toast(soft ? (typeof soft === 'string' ? '🔎 بدوّر في نفس المصدر اللي اشتغلت عليه...' : '🔎 بدوّر في الإضافة العربي الأول...') : (mode === 'dl' ? '⬇️ بجهّز التحميل...' : '▶️ بجهّز التشغيل...'));
   const my = ++seq;
   want = s ? {s: s, e: e || null} : null;
   let d;
   try {
     const su = '/stremio/streams?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id +
-      (soft ? '&aid=' + encodeURIComponent(AR_AID) : faQS()) +
+      (soft ? '&aid=' + encodeURIComponent(typeof soft === 'string' ? soft : AR_AID) : faQS()) +
       (want ? '&s=' + want.s + '&e=' + (want.e || 1) : '');
     let rr = await api(su);
     if (!rr.r.ok) { await sleep(2500); rr = await api(su); }   // أول طلب ممكن يتأخر (الإضافة بتسخّن): نجرّب مرة تانية
@@ -20333,12 +20458,16 @@ function dlSeasonCopy() { ruCopy(DLS.links.map(x => x.u).join('\n')); }
   ['stGo', 'go'].forEach(nm => {
     const f = window[nm];
     if (typeof f !== 'function') return;
+    window[nm + 'Manual'] = f;
     window[nm] = function (s, e, auto) {
-      if (!auto && s != null && e != null && cur && cur.type === 'tv' && document.querySelector('#eps .ep[data-s="' + s + '"][data-e="' + e + '"]')) placeResults(s, e);
-      else if (!auto) placeResults(null);
+      if (!auto && cur && pickMode()) return srcPage(s == null ? null : s, e == null ? null : e);   // أي «تغيير نسخة/مصادر» بيفتح صفحة جديدة
       return f.apply(this, arguments);
     };
   });
+  const po = window.playOpen;
+  window.playOpen = function (s, e) { if (cur && pickMode()) return srcPage(s == null ? null : s, e == null ? null : e); return po.apply(this, arguments); };
+  const so = window.stOnly;
+  window.stOnly = function (aid, s, e) { if (cur && pickMode()) return srcPage(s == null ? null : s, e == null ? null : e, aid); return so.apply(this, arguments); };
 })();
 // أي مسلسل/فيلم (من بحث أو أي مكان) يعدّي على الإضافة العربي الأول، ولو مش موجود فيها يكمّل على باقي المصادر والتورنت
 async function arFirst(s, e, mode) {
@@ -20353,10 +20482,10 @@ function stOnly(aid, s, e) {
 function faAttr(t) { return t && t.aid ? ' data-aid="' + esc(t.aid) + '" data-mid="' + esc(t.mid || '') + '"' : ''; }
 function faSet(el) { const d = el.dataset || {}; FAD = d.aid ? {aid: d.aid, mid: d.mid || '', pend: true} : null; }
 // ===== ربط عمل بإضافة عربي (aradeb) لكل الأعضاء: السيرفر هو اللي بيحفظ، والكل يلاقيه جاهز =====
-let ABIND = {}, ABIND_OK = false, ABIND_T = 0, ABIND_P = null, AR_AID = '';
+let ABIND = {}, ABIND_OK = false, ABIND_T = 0, ABIND_P = null, AR_AID = '', ABSTREAMS = [];
 function abindLoad() {
   if (ABIND_P) return ABIND_P;
-  ABIND_P = api('/addon/binds').then(x => { if (x.r && x.r.ok && x.d) { ABIND = x.d.binds || ABIND; if (x.d.ar !== undefined) AR_AID = x.d.ar || ''; return true; } return false; }, () => false).then(okk => { ABIND_OK = true; ABIND_T = Date.now() - (okk ? 0 : 270000); ABIND_P = null; });
+  ABIND_P = api('/addon/binds').then(x => { if (x.r && x.r.ok && x.d) { ABIND = x.d.binds || ABIND; if (x.d.ar !== undefined) AR_AID = x.d.ar || ''; ABSTREAMS = x.d.streams || ABSTREAMS; return true; } return false; }, () => false).then(okk => { ABIND_OK = true; ABIND_T = Date.now() - (okk ? 0 : 270000); ABIND_P = null; });
   return ABIND_P;
 }
 function abindBtn(d) {
