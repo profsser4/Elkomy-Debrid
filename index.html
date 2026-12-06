@@ -16573,12 +16573,12 @@ async function quickPlay(s, e) {
   if (!window.AndroidPlayer) return playBest(s, e);
   return nativeWrap(() => playBest(s, e));
 }
-async function bestVer(s, e) {
+async function bestVer(s, e, q) {
   VER.s = s || null;
   VER.e = s ? (e || 1) : null;
   want = s ? {s: s, e: e || null} : null;
   const list = await fetchVersions(VER.s, VER.e);
-  const all0 = list.filter(v => v.instant && !FAILED.has(v.hash || v.ref) && !(v.size > 0 && v.size < 3e6));
+  const all0 = list.filter(v => v.instant && !FAILED.has(v.hash || v.ref) && !(v.size > 0 && v.size < 3e6) && (!q || qOf(v) === q));
   const okv = all0.filter(v => v.hash || !(v.risky || /2160|4K/i.test(v.q)));
   return (okv.length ? okv : all0)[0] || null;
 }
@@ -20414,20 +20414,20 @@ function dlSeasonBtn(n) {
   if (isTv() || !cur || cur.type !== 'tv' || !(SEPS[n] || []).length) return '';
   return '<button class="search-btn" style="margin-bottom:10px;background:#16a34a" onclick="dlSeason(' + n + ')">⬇ تحميل الموسم ' + n + ' كله (' + SEPS[n].length + ' حلقة)</button>';
 }
-async function dlSpecFor(s, e) {
-  { const pk = pickGet(s, e); if (pk) return Object.assign({}, pk, {s: s, e: e, slow: false}); }
-  const sm = smapSpec(cur.id, s, e);
+async function dlSpecFor(s, e, q) {
+  if (!q) { const pk = pickGet(s, e); if (pk) return Object.assign({}, pk, {s: s, e: e, slow: false}); }
+  const sm = q ? null : smapSpec(cur.id, s, e);
   if (sm) return Object.assign({}, sm, {s: s, e: e, slow: false});
   const aid = faOn() ? FAD.aid : AR_AID;
   if (aid) {
     try {
       const rr = await api('/stremio/streams?type=tv&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id + '&aid=' + encodeURIComponent(aid) + '&s=' + s + '&e=' + e);
-      const v = ((rr.d && rr.d.results) || []).find(x => (x.ref || x.hash) && !(x.size > 0 && x.size < 3e6));
+      const v = ((rr.d && rr.d.results) || []).find(x => (x.ref || x.hash) && !(x.size > 0 && x.size < 3e6) && (!q || qOf(x) === q));
       if (v) return {hash: v.hash || '', ref: v.hash ? '' : v.ref, name: v.title, size: v.size, s: s, e: e, slow: false};
     } catch (x) {}
     if (faOn()) return null;   // عمل الإضافة: مفيش تورنت
   }
-  const v = await bestVer(s, e);
+  const v = await bestVer(s, e, q);
   return v ? Object.assign(specOf(v), {s: s, e: e, slow: false}) : null;
 }
 async function dlSeason(s) {
@@ -20435,6 +20435,10 @@ async function dlSeason(s) {
   const eps = (SEPS[s] || []).slice();
   if (!eps.length) return toast('مفيش حلقات للموسم ده', true);
   if (!confirm('تحميل ' + eps.length + ' حلقة من الموسم ' + s + '؟ (بتتجهّز وتتحمّل ورا بعض)')) return;
+  const qa = prompt('اختار الجودة للموسم:\n4K / 1080p / 720p / 480p\n(سيب فاضي = أحسن نسخة تلقائي)', '');
+  if (qa === null) return;
+  const q = ['4K', '1080p', '720p', '480p'].find(x => x.toLowerCase() === qa.trim().toLowerCase()) || '';
+  if (qa.trim() && !q) return toast('الجودة دي مش متاحة', true);
   const tmdb = cur.id, links = [], fail = [], isA = !!window.AndroidPlayer;
   let ok = 0;
   for (let i = 0; i < eps.length; i++) {
@@ -20444,7 +20448,7 @@ async function dlSeason(s) {
     scrollToResults();
     let d = null, spec = null, src = '';
     try {
-      const lh = libFor(cur, s, e);
+      const lh = q ? null : libFor(cur, s, e);
       if (lh) {
         const c = await clibResolve(lh.id, lh.kind === 'tv' ? s : null, lh.kind === 'tv' ? e : null, [], 'download');
         if (c && c.d && !c.d.pack && (c.d.direct || c.d.direct_link)) {
@@ -20453,7 +20457,7 @@ async function dlSeason(s) {
         }
       }
       if (!d) {
-        spec = await dlSpecFor(s, e);
+        spec = await dlSpecFor(s, e, q);
         if (spec) { d = await startPlay(spec, 'download'); if (d) src = JSON.stringify({k: 'spec', spec: spec}); }
       }
     } catch (x) { d = null; }
