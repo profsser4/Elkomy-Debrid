@@ -3324,7 +3324,7 @@ m._ok = more || function () { sxGrid(title || '', items, sxOpen); }; row.appendC
 }
 box.appendChild(row);
 }
-function pfx() { var p = prof() || {}; return {fav: p.fav || [], xl: p.xl || [], ar: p.ar || [], hn: p.hn || []}; }
+function pfx() { var p = prof() || {}; return {fav: p.fav || [], xl: p.xl || [], ar: p.ar || [], arx: p.arx || [], hr: p.hr || [], hn: p.hn || []}; }
 function xlFilter(items) {
 var s = {}, any = false; pfx().xl.forEach(function (g) { (XL_GROUPS[g] || []).forEach(function (c) { s[c] = 1; any = true; }); });
 return any ? (items || []).filter(function (x) { return !s[x.lg]; }) : (items || []);
@@ -4682,7 +4682,8 @@ if (t === 'cartoon' && r.id !== 'new-toon') return;
 var it = tabVT(r.items, t); if (it.length) out.push({title: r.title, items: it, more: null});
 });
 if (t !== 'cartoon') {
-if (ROWS) ROWS.forEach(function (r) { if (P.ar.length && P.ar.indexOf(r.id) < 0) return; var it = tabVT(r.items, t); if (it.length) out.push({title: r.title, items: it, more: r.id ? function () { sxBrowse(moreQ(r.id), r.title); } : null}); });
+/* زي الموقع: كل صفوف الإضافات بتظهر في أفلام/مسلسلات، والمستخدم يخفي اللي مش عايزه بس (hr / arx) */
+if (ROWS) ROWS.forEach(function (r) { if (P.hr.indexOf(r.id) >= 0 || P.arx.indexOf(String(r.id)) >= 0) return; var it = tabVT(r.items, t); if (it.length) out.push({title: r.title, items: it, more: r.id ? function () { sxBrowse(moreQ(r.id), r.title); } : null}); });
 hbList().forEach(function (b) {
 if (!/^c_/.test(b.id) || b.on === false) return;
 var c = HBTD[b.id]; if (!c) return;
