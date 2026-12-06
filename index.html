@@ -3419,7 +3419,7 @@ var out = [];
 function add(t, it, more) { it = xlFilter(it || []).filter(function (x) { return x && x.title; }); if (it.length) out.push({t: t, it: it, more: more || null}); }
 if (/^c_/.test(id)) { var c = HBTD[id]; if (c) add(b.t || 'قسم', c.items, function () { sxBrowse('k=' + enc('hb:' + id), b.t || ''); }); }
 else if (/^new-/.test(id)) { if (P.hn.indexOf(id) < 0 && NEWD && NEWD.rows) NEWD.rows.forEach(function (r) { if (r.id === id) add(b.t || r.title, r.items, null); }); }
-else if (id === 'ar') { if (P.ar.length && ROWS) ROWS.slice(0, 40).forEach(function (r) { if (P.ar.indexOf(r.id) >= 0) add(r.title, r.items, r.id ? function () { sxBrowse(moreQ(r.id), r.title); } : null); }); }
+else if (id === 'ar') { if (ROWS) ROWS.slice(0, 40).forEach(function (r) { if (!P.ar.length || P.ar.indexOf(r.id) >= 0) add(r.title, r.items, r.id ? function () { sxBrowse(moreQ(r.id), r.title); } : null); }); }
 if (left <= 0) out = []; else { out = out.slice(0, left); left -= out.length; }
 var sig = out.map(function (r) { return r.t + ':' + r.it.length + ':' + String(r.it[0].id || r.it[0].title); }).join('|');
 if (el._sig === sig) return; el._sig = sig;
@@ -3478,8 +3478,8 @@ if (curScr === 'site' && pid === PID) sxSecNew();
 }
 loadFavRows(force);
 var P = pfx();
-if (P.ar.length && (!ROWS || force)) api('/rows', {timeout: 60000}, function (e, s, d) { if (!e && s === 200 && d && d.rows) { ROWS = d.rows; if (curScr === 'site') sxSecAr(); } });
-else if (P.ar.length) sxSecAr();
+if (!ROWS || force) api('/rows', {timeout: 60000}, function (e, s, d) { if (!e && s === 200 && d && d.rows) { ROWS = d.rows; if (curScr === 'site') sxSecAr(); } });
+else sxSecAr();
 if (!FAVL) api('/fav/list', {timeout: 30000}, function (e, s, d) { if (!e && s === 200 && d && d.platforms) { FAVL = d; } });
 }
 function loadFavRows(force) {
@@ -4665,7 +4665,7 @@ if (t === 'cartoon' && r.id !== 'new-toon') return;
 var it = tabVT(r.items, t); if (it.length) out.push({title: r.title, items: it, more: null});
 });
 if (t !== 'cartoon') {
-if (P.ar.length && ROWS) ROWS.forEach(function (r) { if (P.ar.indexOf(r.id) < 0) return; var it = tabVT(r.items, t); if (it.length) out.push({title: r.title, items: it, more: r.id ? function () { sxBrowse(moreQ(r.id), r.title); } : null}); });
+if (ROWS) ROWS.forEach(function (r) { if (P.ar.length && P.ar.indexOf(r.id) < 0) return; var it = tabVT(r.items, t); if (it.length) out.push({title: r.title, items: it, more: r.id ? function () { sxBrowse(moreQ(r.id), r.title); } : null}); });
 hbList().forEach(function (b) {
 if (!/^c_/.test(b.id) || b.on === false) return;
 var c = HBTD[b.id]; if (!c) return;
