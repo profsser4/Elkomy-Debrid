@@ -15948,6 +15948,7 @@ async function playOpen(s, e) {
   VER.showSlow = pickMode();
   VER.sf = '';
   VER.qf = '';
+  VER.qp = '';
   VER.diag = '';
   const el = vpEl();
   el.style.display = 'flex';
@@ -16030,6 +16031,15 @@ function renderVP() {
     const qn = k => k === '1080p' ? '1080' : k === '720p' ? '720' : k === '480p' ? '480' : k;
     if (qs.length > 1) h += '<div class="vseg"><button class="vsg' + (!VER.qf ? ' on' : '') + '" onclick="VER.qf=\'\';renderVP()">الكل</button>' +
       qs.map(k => '<button class="vsg' + (VER.qf === k ? ' on' : '') + '" onclick="VER.qf=\'' + k + '\';renderVP()">' + qn(k) + '<b>' + cnt[k] + '</b></button>').join('') + '</div>';
+    if (qs.length) h += '<div class="lbl" style="margin:8px 0 4px">⚡ تحميل سريع (الجودات المتاحة بس)</div><div class="vseg">' +
+      qs.map(k => '<button class="vsg' + (VER.qp === k ? ' on' : '') + '" onclick="VER.qp=\'' + k + '\';renderVP()">' + qn(k) + '</button>').join('') + '</div>';
+    if (VER.qp && cnt[VER.qp]) {
+      const cand = all.filter(v => okAr(v) && qOf(v) === VER.qp).sort((a, b) => (!!b.instant - !!a.instant) || ((a.size || 1e15) - (b.size || 1e15)));
+      h += '<div class="result-card" style="margin:8px 0"><div>✅ متوفر ' + esc(qn(VER.qp)) + ' · أقل حجم: ' + fmtSize(cand[0].size) + '</div>' +
+        '<div class="vt">' + esc(cand[0].title) + '</div>' +
+        '<div class="row" style="margin-top:8px"><button class="search-btn" onclick="dlVersion(' + all.indexOf(cand[0]) + ')">✔ موافق (تحميل)</button>' +
+        '<button class="fc" onclick="VER.qp=\'\';renderVP()">إلغاء</button></div></div>';
+    }
     if (fast.length) h += '<div class="vsplit"><button class="vsp" onclick="playVersion(' + all.indexOf(fast[0]) + ')">' + IC('play') + 'تشغيل الأفضل</button>' +
       '<button class="vsd" aria-label="تحميل الأفضل" onclick="dlVersion(' + all.indexOf(fast[0]) + ')">' + IC('dl') + '</button></div>';
     if (VER.hid) h += '<button class="fc' + (VER.mis ? ' on' : '') + '" style="margin:0 0 10px" onclick="toggleMis()">' + (VER.mis ? 'إخفاء النسخ غير المطابقة للاسم' : 'عرض نسخ باسم مختلف (' + VER.hid + ' مخفية)') + '</button>';
