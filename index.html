@@ -2998,6 +2998,11 @@ return back();
 }
 }
 D.addEventListener('keydown', onKeyDown, true);
+/* كليك بالماوس على عناصر الشاشة (زي الريموت بالظبط) */
+D.addEventListener('click', function (e) {
+var el = e.target && e.target.closest ? e.target.closest('.f') : null;
+if (el && el._ok && vis(el)) { setFocus(el); activate(el); }
+});
 try { ['MediaPlay', 'MediaPause', 'MediaPlayPause', 'MediaStop', 'MediaRewind', 'MediaFastForward', 'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue', 'ChannelUp', 'ChannelDown', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (k) { try { tizen.tvinputdevice.registerKey(k); } catch (e) {} }); } catch (e) {}
 function fit() { var w = window.innerWidth || 1920, h = window.innerHeight || 1080, z = Math.min(w / 1920, h / 1080), b = D.body.style; if (Math.abs(z - 1) < 0.005) { b.transform = ''; b.left = b.top = '0px'; return; } b.transform = 'scale(' + z + ')'; b.left = Math.round((w - 1920 * z) / 2) + 'px'; b.top = Math.round((h - 1080 * z) / 2) + 'px'; }
 window.addEventListener('resize', fit); fit();
