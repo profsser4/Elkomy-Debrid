@@ -16031,11 +16031,14 @@ function renderVP() {
     const qn = k => k === '1080p' ? '1080' : k === '720p' ? '720' : k === '480p' ? '480' : k;
     if (qs.length > 1) h += '<div class="vseg"><button class="vsg' + (!VER.qf ? ' on' : '') + '" onclick="VER.qf=\'\';renderVP()">الكل</button>' +
       qs.map(k => '<button class="vsg' + (VER.qf === k ? ' on' : '') + '" onclick="VER.qf=\'' + k + '\';renderVP()">' + qn(k) + '<b>' + cnt[k] + '</b></button>').join('') + '</div>';
-    if (qs.length) h += '<div class="lbl" style="margin:8px 0 4px">⚡ تحميل سريع (الجودات المتاحة بس)</div><div class="vseg">' +
-      qs.map(k => '<button class="vsg' + (VER.qp === k ? ' on' : '') + '" onclick="VER.qp=\'' + k + '\';renderVP()">' + qn(k) + '</button>').join('') + '</div>';
-    if (VER.qp && cnt[VER.qp]) {
-      const cand = all.filter(v => okAr(v) && qOf(v) === VER.qp).sort((a, b) => (!!b.instant - !!a.instant) || ((a.size || 1e15) - (b.size || 1e15)));
-      h += '<div class="result-card" style="margin:8px 0"><div>✅ متوفر ' + esc(qn(VER.qp)) + ' · أقل حجم: ' + fmtSize(cand[0].size) + '</div>' +
+    if (qs.length) h += '<div class="lbl" style="margin:8px 0 4px">⚡ اختار الجودة اللي عايزها</div><div class="vseg">' +
+      ['4K', '1080p', '720p', '480p'].filter(k => cnt[k]).map(k => '<button class="vsg' + (VER.qp === k ? ' on' : '') + '" onclick="VER.qp=\'' + k + '\';renderVP()">' + qn(k) + '</button>').join('') + '</div>';
+    if (VER.qp) {
+      const qa = Object.keys(cnt).filter(k => QLVL[k]);
+      const nq = cnt[VER.qp] ? VER.qp : qa.sort((a, b) => Math.abs(QLVL[a] - QLVL[VER.qp]) - Math.abs(QLVL[b] - QLVL[VER.qp]) || QLVL[a] - QLVL[b])[0];
+      if (!cnt[VER.qp]) h += warn(esc(qn(VER.qp)) + ' مش متوفر' + (nq ? ' · أقرب جودة متاحة: ' + esc(qn(nq)) : ' · مفيش جودة متاحة'));
+      const cand = nq ? all.filter(v => okAr(v) && qOf(v) === nq).sort((a, b) => (!!b.instant - !!a.instant) || ((a.size || 1e15) - (b.size || 1e15))) : [];
+      if (cand.length) h += '<div class="result-card" style="margin:8px 0"><div>✅ متوفر ' + esc(qn(nq)) + ' · أقل حجم: ' + fmtSize(cand[0].size) + '</div>' +
         '<div class="vt">' + esc(cand[0].title) + '</div>' +
         '<div class="row" style="margin-top:8px"><button class="search-btn" onclick="dlVersion(' + all.indexOf(cand[0]) + ')">✔ موافق (تحميل)</button>' +
         '<button class="fc" onclick="VER.qp=\'\';renderVP()">إلغاء</button></div></div>';
