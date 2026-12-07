@@ -6193,6 +6193,10 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 .aie-row{display:flex;gap:8px;margin:10px 0}.aie-row button{flex:1}
 .aie-h{border-top:1px solid #334155;padding:10px 0;font-size:13px;line-height:1.8}
 .aie-h small{color:var(--mut);display:block}
+.aie-file{display:flex;align-items:center;gap:8px;background:#0b1220;border:1px solid #334155;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px;line-height:1.6}
+.aie-file b{flex:1;direction:ltr;text-align:left;word-break:break-all;font:12px monospace;color:#e2e8f0}
+.aie-file small{color:var(--mut);white-space:nowrap}
+.aie-file button{flex:0 0 auto}
 </style>
 <div id="aieBox" style="margin:14px 0"></div>
 </details>
@@ -20624,7 +20628,7 @@ function faQS() { return faOn() ? '&aid=' + encodeURIComponent(FAD.aid) + (FAD.m
 <script>
 // ================= 🤖 عدّل المشروع بـ Claude (للأدمن فقط) =================
 // الباك إند: ai_editor.py — كل خطوة = طلب /aiedit/step، والمتصفح هو اللي بيكرّر الخطوات لحد ما Claude يخلص.
-const AIE = {st: null, job: null, busy: false, txt: '', lost: false, img: ''};
+const AIE = {st: null, job: null, busy: false, txt: '', lost: false, img: '', files: []};
 const aieSleep = ms => new Promise(r => setTimeout(r, ms));
 const aieUsd = n => '$' + (Number(n) || 0).toFixed(2);
 function aieBoxOpen() { const b = $('aieBox'); return !!(b && b.offsetParent); }
@@ -20672,25 +20676,25 @@ function aieRender() {
   if (j && j.status !== 'running') h += '<div class="aie-stat">اتصرف في آخر طلب: <b>' + aieUsd(j.usd) + '</b>' + (s.left != null ? ' · الباقي: <b>' + aieUsd(s.left) + '</b>' : '') + '</div>';
   const st = j && j.status;
   if (st === 'running') {
-    h += '<div class="aie-sum">⏳ Claude شغّال… خطوة ' + (j.turn || 0) + ' من ' + (j.max_turns || 0) + ' · ' + aieUsd(j.usd) + '<br><small style="color:var(--mut)">' + esc(j.req) + '</small></div>' +
-      '<div class="aie-log">' + (j.log || []).map(esc).join('<br>') + '</div>';
+    h += '<div class="aie-sum">⏳ Claude شغّال… خطوة ' + (j.turn || 0) + (j.max_turns ? ' من ' + j.max_turns : '') + ' · ' + aieUsd(j.usd) + '<br><small style="color:var(--mut)">' + esc(j.req) + '</small></div>' +
+      '<div class="aie-log">' + (j.log || []).map(esc).join('<br>') + '</div>' + aieOutsHtml(j);
     if (AIE.lost || !AIE.busy) h += '<div class="aie-warn">⚠️ الاتصال اتقطع أو الخطوة واقفة — دوس كمّل</div><div class="aie-row"><button class="search-btn btn-blue" onclick="aieResume()">▶️ كمّل</button><button class="search-btn" style="background:#475569" onclick="aieCancel()">إلغاء</button></div>';
     else h += '<div class="aie-row"><button class="search-btn" style="background:#475569" onclick="aieCancel()">⏹ إلغاء</button></div>';
   } else if (st === 'review') {
-    h += '<div class="aie-sum">' + esc(j.summary || '') + '</div>';
+    h += '<div class="aie-sum">' + esc(j.summary || '') + '</div>' + aieOutsHtml(j);
     (j.checks || []).forEach(function (c) { h += '<div class="aie-warn">' + esc(c) + '</div>'; });
     if (j.noop) {
-      h += '<p style="color:var(--mut);font-size:13px">Claude ماعدّلش حاجة (ده رد/سؤال). اكتب توضيح وابعت تاني.</p>';
+      h += '<p style="color:var(--mut);font-size:13px">' + ((j.outs || []).length ? 'Claude مادخلش في كود المشروع — الملفات اللي فوق جاهزة للتحميل. تقدر تكتب طلب جديد.' : 'Claude ماعدّلش حاجة (ده رد/سؤال). اكتب توضيح وابعت تاني.') + '</p>';
     } else {
       h += '<b style="font-size:13px">راجع التعديل:</b>' + aieDiffHtml(j.diff) +
         '<div class="aie-row"><button class="search-btn" style="background:#16a34a" onclick="aieApply()">✅ طبّق (Commit)</button><button class="search-btn" style="background:#b91c1c" onclick="aieReject()">❌ ارفض</button></div>' +
         '<p style="color:var(--mut);font-size:12px;line-height:1.8">التطبيق = Commit على GitHub، والموقع/السيرفر بيتحدّثوا بعد الـ Deploy (دقيقة تقريبًا). تقدر تتراجع من «آخر التعديلات» تحت.</p>';
     }
   } else if (st === 'error') {
-    h += '<div class="aie-warn">❌ ' + esc(j.error || 'حصل خطأ') + '</div>';
+    h += '<div class="aie-warn">❌ ' + esc(j.error || 'حصل خطأ') + '</div>' + aieOutsHtml(j);
     if (j.turn > 0) h += '<div class="aie-row"><button class="search-btn btn-blue" onclick="aieResume(true)">🔁 كمّل من حيث وقف</button></div>';
   } else if (st === 'applied') {
-    h += '<div class="aie-ok">✅ اتطبّق وعمل Commit على GitHub. استنى الـ Deploy وحدّث الصفحة.</div>';
+    h += '<div class="aie-ok">✅ اتطبّق وعمل Commit على GitHub. استنى الـ Deploy وحدّث الصفحة.</div>' + aieOutsHtml(j);
   } else if (st === 'rejected' || st === 'cancelled') {
     h += '<p style="color:var(--mut);font-size:13px">' + (st === 'rejected' ? 'اترفض.' : 'اتلغى.') + '</p>';
   }
@@ -20698,6 +20702,10 @@ function aieRender() {
     h += '<textarea id="aieTxt" class="search-input" rows="5" style="resize:vertical;line-height:1.8" placeholder="اكتب التعديل أو الإضافة اللي عايزها…\nمثال: ضيف زرار «نسخ اللينك» جنب كل حلقة في صفحة المسلسل">' + esc(AIE.txt) + '</textarea>' +
       '<div class="aie-row" style="align-items:center"><label class="fc" style="cursor:pointer;flex:0 0 auto">📎 إرفاق صورة<input type="file" accept="image/*" style="display:none" onchange="aiePick(this)"></label>' +
       (AIE.img ? '<img src="' + AIE.img + '" style="height:56px;border-radius:8px;flex:0 0 auto"><button class="fc" style="flex:0 0 auto" onclick="aieNoImg()">✖</button>' : '') + '</div>' +
+      '<div class="aie-row" style="align-items:center"><label class="fc" style="cursor:pointer;flex:0 0 auto">📁 رفع ملف<input type="file" multiple accept=".txt,.csv,.tsv,.json,.py,.js,.mjs,.ts,.jsx,.tsx,.html,.htm,.css,.md,.xml,.srt,.vtt,.log,.yml,.yaml,.ini,.sql,.sh,.pdf,text/*,application/json,application/pdf" style="display:none" onchange="aieFilePick(this)"></label><small style="color:var(--mut)">نص/كود/CSV/JSON/PDF · لحد 6 ملفات · 300KB للملف</small></div>' +
+      AIE.files.map(function (f, i) {
+        return '<div class="aie-file"><span>' + (f.data ? '📕' : '📄') + '</span><b>' + esc(f.name) + '</b><small>' + Math.max(1, Math.round(f.size / 1024)) + 'KB</small><button class="fc" onclick="aieFileDel(' + i + ')">✖</button></div>';
+      }).join('') +
       '<button id="aieGo" class="search-btn btn-blue" onclick="aieStart()">🤖 ابعت لـ Claude</button>';
   }
   const hist = s.hist || [];
@@ -20734,6 +20742,69 @@ function aiePick(inp) {
 }
 function aieNoImg() { AIE.img = ''; aieRender(); }
 
+// ---------- رفع ملفات (نص/كود/CSV/JSON/PDF) ----------
+const AIE_MAX_FILES = 6, AIE_MAX_TXT = 300 * 1024, AIE_MAX_PDF = 440 * 1024;
+function aieFilePick(inp) {
+  const list = Array.prototype.slice.call(inp.files || []);
+  inp.value = '';
+  if (!list.length) return;
+  list.forEach(function (f) {
+    if (AIE.files.length >= AIE_MAX_FILES) { alert('أقصى عدد ملفات ' + AIE_MAX_FILES); return; }
+    const pdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    if (f.size > (pdf ? AIE_MAX_PDF : AIE_MAX_TXT)) { alert('«' + f.name + '» كبير (' + Math.round(f.size / 1024) + 'KB) — الحد ' + (pdf ? '440KB للـ PDF' : '300KB للملف')); return; }
+    if (AIE.files.some(function (x) { return x.name === f.name; })) { alert('«' + f.name + '» مرفوع بالفعل'); return; }
+    const fr = new FileReader();
+    fr.onerror = function () { alert('مش قادر أقرا «' + f.name + '»'); };
+    fr.onload = function () {
+      const v = String(fr.result || '');
+      if (!pdf && v.indexOf('\u0000') > -1) { alert('«' + f.name + '» ملف ثنائي مش نصي — المدعوم: نص/كود/CSV/JSON/PDF'); return; }
+      if (AIE.files.length >= AIE_MAX_FILES) return;
+      AIE.files.push(pdf ? {name: f.name, size: f.size, data: v} : {name: f.name, size: f.size, text: v});
+      aieRender();
+    };
+    if (pdf) fr.readAsDataURL(f); else fr.readAsText(f);
+  });
+}
+function aieFileDel(i) { AIE.files.splice(i, 1); aieRender(); }
+
+// ---------- ملفات جهّزها Claude للتحميل ----------
+function aieOutsHtml(j) {
+  const o = (j && j.outs) || [];
+  if (!o.length) return '';
+  return '<div style="margin:8px 0"><b style="font-size:13px">📦 ملفات جاهزة للتحميل:</b>' + o.map(function (f, i) {
+    return '<div class="aie-file"><span>📄</span><b>' + esc(f.name) + '</b><small>' + Math.max(1, Math.round((f.size || 0) / 1024)) + 'KB</small>' +
+      '<button class="fc" onclick="aieCopyOut(' + i + ')">📋</button><button class="fc" onclick="aieDl(' + i + ')">⬇️ تحميل</button></div>';
+  }).join('') + '</div>';
+}
+async function aieFetchOut(i) {
+  const f = AIE.job && AIE.job.outs && AIE.job.outs[i];
+  if (!f) return null;
+  let r;
+  try { r = await fetch(API + '/aiedit/download', {method: 'POST', cache: 'no-store', headers: {'Content-Type': 'application/json', 'X-Token': TOK}, body: JSON.stringify({name: f.name})}); }
+  catch (e) { alert('مفيش اتصال بالسيرفر'); return null; }
+  if (!r.ok) { let m = 'فشل التحميل'; try { m = (await r.json()).error || m; } catch (e) {} alert(m); return null; }
+  return {name: f.name, blob: await r.blob()};
+}
+async function aieDl(i) {
+  const x = await aieFetchOut(i);
+  if (!x) return;
+  const u = URL.createObjectURL(x.blob), a = document.createElement('a');
+  a.href = u; a.download = x.name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+}
+async function aieCopyOut(i) {
+  const x = await aieFetchOut(i);
+  if (!x) return;
+  const t = await x.blob.text();
+  try { await navigator.clipboard.writeText(t); alert('اتنسخ ✅'); return; } catch (e) {}
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); alert(ok ? 'اتنسخ ✅' : 'مقدرتش أنسخ — استخدم زر التحميل');
+}
+
 async function aieCredit(fromInput) {
   let v = fromInput ? $('aieCr').value : prompt('الرصيد اللي معاك دلوقتي في Anthropic بالدولار؟', '');
   v = parseFloat(String(v || '').replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(',', '.'));
@@ -20748,10 +20819,10 @@ async function aieStart() {
   const b = $('aieGo');
   if (b) { b.disabled = true; b.textContent = '⏳ بجهّز الملفات من GitHub...'; }
   let res;
-  try { res = await api('/aiedit/start', {method: 'POST', body: JSON.stringify({request: t, image: AIE.img}), timeout: 90000}); }
+  try { res = await api('/aiedit/start', {method: 'POST', body: JSON.stringify({request: t, image: AIE.img, files: AIE.files.map(function (f) { return f.data ? {name: f.name, data: f.data} : {name: f.name, text: f.text}; })}), timeout: 90000}); }
   catch (e) { alert('مفيش اتصال بالسيرفر'); aieLoad(true); return; }
   if (!res.r.ok || !res.d.ok) { alert(res.d.error || 'فشل البدء'); aieLoad(true); return; }
-  AIE.txt = ''; AIE.img = '';
+  AIE.txt = ''; AIE.img = ''; AIE.files = [];
   AIE.lost = false;
   await aieLoad();
 }
