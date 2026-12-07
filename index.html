@@ -14936,14 +14936,41 @@ function actCss() {
   if (document.getElementById('actCss')) return;
   const s = document.createElement('style'); s.id = 'actCss';
   s.textContent = `
-.ac{background:var(--panel);border:1px solid #334155;border-radius:16px;padding:14px;margin-bottom:12px;text-align:right}
-.ac.live{border-color:rgba(34,197,94,.55)}
+.ac{background:var(--panel);border:1px solid #334155;border-radius:16px;padding:14px;margin-bottom:14px;text-align:right}
+.ac.live{border-color:rgba(34,197,94,.55);box-shadow:0 0 0 1px rgba(34,197,94,.12) inset}
 .ac-h{display:flex;align-items:center;gap:10px}
-.ac-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none;text-transform:uppercase}
+.ac-av{position:relative;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px;flex:none;text-transform:uppercase}
+.ac-av em{position:absolute;bottom:1px;left:1px;width:12px;height:12px;border-radius:50%;background:#64748b;border:2px solid var(--panel)}
+.ac.live .ac-av em{background:#22c55e}
 .ac-n{flex:1;min-width:0}
-.ac-n b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ac-n small{display:block;color:var(--mut);font-size:12px;margin-top:2px;line-height:1.5}
-.ac-st{font-size:12px;padding:4px 10px;border-radius:20px;white-space:nowrap;flex:none;font-weight:600}
+.ac-n b{display:block;font-size:16.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext;text-align:right}
+.ac-n .pl-tag{margin-top:4px;max-width:100%;white-space:normal;line-height:1.5}
+.ac-n small{display:block;color:var(--mut);font-size:12px;margin-top:4px;line-height:1.5}
+.ac-st{font-size:12px;padding:4px 10px;border-radius:20px;white-space:nowrap;flex:none;font-weight:600;align-self:flex-start}
+.ac-info{margin-top:12px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.ac-kv{display:flex;gap:8px;justify-content:space-between;align-items:baseline;padding:5px 0;font-size:12.5px;border-bottom:1px dashed rgba(255,255,255,.07)}
+.ac-kv:last-child{border-bottom:0}
+.ac-kv span{color:var(--mut);flex:none;white-space:nowrap}
+.ac-kv b{font-weight:600;text-align:left;min-width:0;word-break:break-word;unicode-bidi:plaintext}
+.ac-s i{display:block;font-style:normal;font-size:14px;margin-bottom:3px;opacity:.85}
+.ac-s small{display:block;font-size:10.5px;color:var(--mut);font-weight:400;margin-top:1px}
+.ac-lim{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--mut)}
+.ac-lim em{font-style:normal;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:var(--txt,#e2e8f0);direction:ltr;unicode-bidi:isolate}
+.ac-lim em.u{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.4);color:#4ade80}
+.ac-sec small{font-weight:400;color:var(--mut);font-size:11.5px;margin-right:4px}
+.ac-ch{display:flex;align-items:flex-end;gap:3px;margin-top:8px;padding:8px 6px 4px;background:rgba(255,255,255,.03);border-radius:10px}
+.ac-cb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.ac-cb i{display:block;width:100%;max-width:14px;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#38bdf8,#6366f1)}
+.ac-cb i.z{background:#334155}
+.ac-cb.td i{background:linear-gradient(180deg,#4ade80,#22c55e)}
+.ac-cb span{font-size:9px;color:var(--mut);margin-top:3px}
+.ac-cs{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.ac-c{font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,.06);color:var(--mut);white-space:nowrap;unicode-bidi:isolate}
+.ac-c.ok{background:rgba(34,197,94,.14);color:#4ade80}
+.ac-c.hi{background:rgba(56,189,248,.14);color:#7dd3fc}
+.ac-pr{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ac-pr .ac-bar{flex:1;margin-top:0}
+.ac-pr b{font-size:11px;color:var(--primary);flex:none}
 .ac-on{background:rgba(34,197,94,.15);color:#4ade80}
 .ac-off{background:rgba(148,163,184,.15);color:var(--mut)}
 .ac-now{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(34,197,94,.10);border:1px solid rgba(34,197,94,.35)}
@@ -14958,18 +14985,17 @@ function actCss() {
 .ac-s{background:rgba(255,255,255,.04);border-radius:10px;padding:9px 4px;text-align:center}
 .ac-s b{display:block;font-size:15px}
 .ac-s span{display:block;font-size:11px;color:var(--mut);margin-top:2px}
-.ac-lim{margin-top:8px;font-size:12px;color:var(--mut)}
-.ac-sec{margin-top:14px;font-size:13px;font-weight:700;color:var(--primary)}
-.ac-row{display:flex;gap:8px;align-items:flex-start;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.ac-sec{margin-top:16px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px;font-weight:700;color:var(--primary)}
+.ac-row{display:flex;gap:8px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
 .ac-row:last-child{border-bottom:0}
 .ac-ic{flex:none;width:24px;text-align:center;font-size:15px;padding-top:1px}
 .ac-rm{flex:1;min-width:0}
-.ac-rm .t{font-size:14px;line-height:1.5;word-break:break-word}
-.ac-rm .m{font-size:12px;color:var(--mut);margin-top:2px;line-height:1.6}
+.ac-rm .t{font-size:14px;line-height:1.5;word-break:break-word;unicode-bidi:plaintext;text-align:right;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ac-empty{font-size:12px;color:var(--mut);padding:6px 0}
 .ac-dv{margin-top:12px}
 .ac-dv summary{cursor:pointer;font-size:13px;color:var(--mut)}
-.ac-d{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12.5px;line-height:1.9;word-break:break-word}
+.ac-d{margin-top:6px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);word-break:break-word}
+.ac-d .dh{font-size:13px;font-weight:700;padding:3px 0 5px;border-bottom:1px solid rgba(255,255,255,.07)}
 .ac-foot{margin-top:8px;font-size:12px;color:var(--mut)}
 .ac-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ac-b .actd{flex-basis:100%}
@@ -14982,33 +15008,50 @@ function actCard(u, us) {
   const lastDev = u.ty ? (DVN[u.ty] || esc(String(u.ty))) : '';
   const sub = o.live
     ? '🔌 شغّال على: ' + (liveDevs.join(' · ') || lastDev || 'جهاز غير معروف')
-    : '🕒 آخر ظهور: ' + fmtDate(last) + (last ? ' · ' + agoTxt(last) : '');
-  const cell = (lab, val, cls) => '<div class="ac-s"><b' + (cls ? ' class="' + cls + '"' : '') + '>' + val + '</b><span>' + lab + '</span></div>';
+    : '🕒 آخر ظهور ' + agoTxt(last);
+  const cell = (ic, lab, val, cls, sm) => '<div class="ac-s"><i>' + ic + '</i><b' + (cls ? ' class="' + cls + '"' : '') + '>' + val + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '<span>' + lab + '</span></div>';
+  const kv = (k, v) => v ? '<div class="ac-kv"><span>' + k + '</span><b>' + v + '</b></div>' : '';
+  const nDev = (u.devs || []).length;
+  const info = kv('🕒 آخر ظهور', last ? fmtDate(last) + ' · ' + agoTxt(last) : '—') +
+    kv('📟 آخر جهاز', lastDev ? lastDev + (u.ua ? ' · ' + esc(u.ua) : '') : '') +
+    kv('📍 المكان', u.geo ? esc(u.geo) + (u.ip ? ' · ' + esc(u.ip) : '') : (u.ip ? esc(u.ip) : '')) +
+    kv('🚪 آخر فتحة للتطبيق', u.lo ? fmtDate(tsMs(u.lo)) : '') +
+    kv('🧭 آخر عملية', u.lp ? esc(u.lp) + (u.lpt ? ' · ' + agoTxt(tsMs(u.lpt)) : '') : '') +
+    kv('📅 انضم', u.c ? fmtDate(tsMs(u.c)) : '');
   const devs = (u.devs || []).map(x =>
-    '<div class="ac-d">' + (x.on ? '🟢 ' : '⚫ ') + '<b>' + (DVN[x.ty] || esc(x.ty)) + '</b>' + (x.ua ? ' · ' + esc(x.ua) : '') + '<br>' +
-    (x.ip ? '📍 ' + esc(x.ip) + (x.geo ? ' · ' + esc(x.geo) : '') + '<br>' : '') +
-    '🕒 آخر ظهور: ' + fmtDate(tsMs(x.ls)) + ' · ' + agoTxt(tsMs(x.ls)) +
-    (x.lo ? '<br>🚪 آخر فتحة: ' + fmtDate(tsMs(x.lo)) + (x.oc ? ' · ' + x.oc + ' فتحة' : '') : '') +
-    (x.lg ? '<br>🔑 آخر دخول: ' + fmtDate(tsMs(x.lg)) + (x.fs ? ' · أول استخدام: ' + fmtDate(tsMs(x.fs)) : '') : '') +
-    (x.lp ? '<br>🧭 آخر عملية: ' + esc(x.lp) + (x.lpt ? ' · ' + agoTxt(tsMs(x.lpt)) : '') : '') + '</div>').join('');
-  const lim = us && us.lim ? '<div class="ac-lim">الأجهزة المسموحة: 📺 ' + (on.tv || 0) + '/' + us.lim.tv + ' · 📱 ' + (on.app || 0) + '/' + us.lim.app + ' · 🌐 ' + (on.web || 0) + '/' + us.lim.web + '</div>' : '';
+    '<div class="ac-d"><div class="dh">' + (x.on ? '🟢 ' : '⚫ ') + (DVN[x.ty] || esc(x.ty)) + '</div>' +
+    kv('🖥️ المتصفح/النظام', x.ua ? esc(x.ua) : '') +
+    kv('📍 IP', x.ip ? esc(x.ip) : '') +
+    kv('🌍 المكان', x.geo ? esc(x.geo) : '') +
+    kv('🕒 آخر ظهور', fmtDate(tsMs(x.ls)) + ' · ' + agoTxt(tsMs(x.ls))) +
+    kv('🚪 آخر فتحة', x.lo ? fmtDate(tsMs(x.lo)) : '') +
+    kv('🔢 عدد الفتحات', x.oc ? String(x.oc) : '') +
+    kv('🔑 آخر دخول', x.lg ? fmtDate(tsMs(x.lg)) : '') +
+    kv('🆕 أول استخدام', x.fs ? fmtDate(tsMs(x.fs)) : '') +
+    kv('🧭 آخر عملية', x.lp ? esc(x.lp) + (x.lpt ? ' · ' + agoTxt(tsMs(x.lpt)) : '') : '') + '</div>').join('');
+  const pill = (ic, k) => '<em class="' + ((on[k] || 0) > 0 ? 'u' : '') + '">' + ic + ' ' + (on[k] || 0) + '/' + us.lim[k] + '</em>';
+  const lim = us && us.lim ? '<div class="ac-lim">الأجهزة المسموحة:' + pill('📺', 'tv') + pill('📱', 'app') + pill('🌐', 'web') + '</div>' : '';
   return '<div class="ac' + (o.live ? ' live' : '') + '">' +
-    '<div class="ac-h"><div class="ac-av">' + esc(String(u.name || '?').charAt(0)) + '</div>' +
-    '<div class="ac-n"><b>' + esc(u.name) + (u.role === 'admin' ? ' (أدمن)' : ' ' + usPlanTag(u)) + '</b><small>' + sub + '</small></div>' +
+    '<div class="ac-h"><div class="ac-av">' + esc(String(u.name || '?').charAt(0)) + '<em></em></div>' +
+    '<div class="ac-n"><b>' + esc(u.name) + (u.role === 'admin' ? ' (أدمن)' : '') + '</b>' + (u.role !== 'admin' ? usPlanTag(u) : '') + '<small>' + sub + '</small></div>' +
     '<span class="ac-st ' + (o.live ? 'ac-on' : 'ac-off') + '">' + (o.live ? '🟢 أونلاين' : '⚫ أوفلاين') + '</span></div>' +
     '<div class="ac-nowz"></div>' +
+    '<div class="ac-info">' + info + '</div>' +
     '<div class="ac-g">' +
-    cell('وقت المشاهدة', fmtDur(Math.max(u.tw || 0, u.watch || 0))) +
-    cell('النهارده', '…', 'ac-today') +
-    cell('عناوين شافها', u.titles || 0) +
-    cell('ملفات سحبها', (u.count || 0) + (u.bytes ? '<small style="font-weight:400;color:var(--mut)"> · ' + fmtSize(u.bytes) + '</small>' : '')) +
-    cell('نزّل على جهازه', u.dl ? fmtSize(u.dl) : '0') +
-    cell('مرات فتح التطبيق', u.oc || '—') + '</div>' + lim +
-    '<div class="ac-sec">🎬 آخر ما شاهده</div><div class="ac-rec"><div class="ac-empty">جاري التحميل...</div></div>' +
-    '<div class="ac-sec">⬇️ آخر ما سحبه</div><div class="ac-pul"><div class="ac-empty">جاري التحميل...</div></div>' +
-    (devs ? '<details class="ac-dv"><summary>📟 الأجهزة (' + u.devs.length + ')</summary>' + devs + '</details>' : '') +
-    (u.c ? '<div class="ac-foot">📅 انضم: ' + fmtDate(tsMs(u.c)) + '</div>' : '') +
-    '<div class="ac-b"><button class="fc" data-n="' + esc(u.name) + '" onclick="actDetail(this)">📋 التفاصيل</button>' +
+    cell('⏱️', 'وقت المشاهدة', fmtDur(Math.max(u.tw || 0, u.watch || 0))) +
+    cell('☀️', 'النهارده', '…', 'ac-today') +
+    cell('📊', 'متوسط يومي (14 يوم)', '…', 'ac-avg') +
+    cell('🎞️', 'عناوين شافها', u.titles || 0) +
+    cell('⬇️', 'ملفات سحبها', u.count || 0, '', u.bytes ? fmtSize(u.bytes) : '') +
+    cell('📲', 'نزّل على جهازه', u.dl ? fmtSize(u.dl) : '0') +
+    cell('🚪', 'مرات فتح التطبيق', u.oc || '—') +
+    cell('📟', 'أجهزة مسجّلة', nDev) +
+    cell('🗓️', 'أيام نشاط (14 يوم)', '…', 'ac-days') + '</div>' + lim +
+    '<div class="ac-sec">📆 آخر 14 يوم <small>(دقايق المشاهدة)</small></div><div class="ac-chz"><div class="ac-empty">جاري التحميل...</div></div>' +
+    '<div class="ac-sec">🎬 آخر ما شاهده <small class="ac-recn"></small></div><div class="ac-rec"><div class="ac-empty">جاري التحميل...</div></div>' +
+    '<div class="ac-sec">⬇️ آخر ما سحبه <small class="ac-puln"></small></div><div class="ac-pul"><div class="ac-empty">جاري التحميل...</div></div>' +
+    (devs ? '<details class="ac-dv"><summary>📟 تفاصيل الأجهزة (' + nDev + ')</summary>' + devs + '</details>' : '') +
+    '<div class="ac-b"><button class="fc" data-n="' + esc(u.name) + '" onclick="actDetail(this)">📋 السجل الكامل</button>' +
     (u.role !== 'admin' ? '<button class="fc" data-n="' + esc(u.name) + '" onclick="usPlan(this.dataset.n)">💎 الباقة</button>' : '') +
     '<div class="actd"></div></div></div>';
 }
@@ -15032,19 +15075,42 @@ function actFill(root, d, u) {
       (lpt ? '<div class="m">آخر عملية ' + agoTxt(lpt) + '</div>' : '') + '</div>';
   }
   const nz = q('.ac-nowz'); if (nz) nz.innerHTML = nowHtml;
+  const chip = (t, c) => '<span class="ac-c' + (c ? ' ' + c : '') + '">' + t + '</span>';
   // ===== آخر المشاهدات =====
   const rec = ws.slice(0, 5).map(x => {
-    const p = pct(x);
+    const p = pct(x), tt = tsMs(x.t);
     return '<div class="ac-row"><div class="ac-ic">' + (x.done ? '✅' : '▶️') + '</div><div class="ac-rm"><div class="t">' + esc(x.title) + esc(epTxt(x)) + '</div>' +
-      (!x.done && x.dur ? '<div class="ac-bar"><i style="width:' + p + '%"></i></div>' : '') +
-      '<div class="m">🕒 ' + fmtDate(tsMs(x.t)) + ' · ' + agoTxt(tsMs(x.t)) + ' · ' + (x.done ? 'خلّصه' : (x.dur ? p + '%' : 'اتفتح')) + (x.profile ? ' · ' + esc(x.profile) : '') + '</div></div></div>';
+      (!x.done && x.dur ? '<div class="ac-pr"><div class="ac-bar"><i style="width:' + p + '%"></i></div><b>' + p + '%</b></div>' : '') +
+      '<div class="ac-cs">' +
+      (x.done ? chip('✓ خلّصه', 'ok') : (x.dur ? chip('⏱️ ' + fmtDur(x.pos) + ' من ' + fmtDur(x.dur), 'hi') : chip('اتفتح بس'))) +
+      chip('🕒 ' + fmtDate(tt)) + chip(agoTxt(tt)) +
+      (x.profile ? chip('👤 ' + esc(x.profile)) : '') + '</div></div></div>';
   }).join('');
   const r = q('.ac-rec'); if (r) r.innerHTML = rec || '<div class="ac-empty">لسه ما شافش حاجة.</div>';
+  const rn = q('.ac-recn'); if (rn && ws.length) rn.textContent = '(' + Math.min(5, ws.length) + ' من ' + ws.length + ')';
   // ===== آخر السحب =====
-  const pul = ps.slice(0, 3).map(x =>
-    '<div class="ac-row"><div class="ac-ic">⬇️</div><div class="ac-rm"><div class="t">' + esc(x.n) + '</div>' +
-    '<div class="m">🕒 ' + fmtDate(tsMs(x.t)) + ' · ' + agoTxt(tsMs(x.t)) + ' · ' + esc(KIND[x.k] || x.k) + (x.p ? ' · ' + esc(x.p) : '') + (x.s ? ' · ' + fmtSize(x.s) : '') + '</div></div></div>').join('');
+  const pul = ps.slice(0, 5).map(x => {
+    const tt = tsMs(x.t);
+    return '<div class="ac-row"><div class="ac-ic">⬇️</div><div class="ac-rm"><div class="t">' + esc(x.n) + '</div>' +
+      '<div class="ac-cs">' + (x.s ? chip('💾 ' + fmtSize(x.s), 'hi') : '') + chip('🔗 ' + esc(KIND[x.k] || x.k || '—')) +
+      (x.p && x.p !== (KIND[x.k] || x.k) ? chip('🧩 ' + esc(x.p)) : '') +
+      chip('🕒 ' + fmtDate(tt)) + chip(agoTxt(tt)) + '</div></div></div>';
+  }).join('');
   const pe = q('.ac-pul'); if (pe) pe.innerHTML = pul || '<div class="ac-empty">لسه ما سحبش حاجة.</div>';
+  const pn = q('.ac-puln'); if (pn && ps.length) pn.textContent = '(' + Math.min(5, ps.length) + ' من ' + ps.length + ')';
+  // ===== آخر 14 يوم (رسم بسيط) + متوسط + أيام النشاط =====
+  const days = d.days || [];
+  const mx = Math.max(1, ...days.map(x => x.w || 0));
+  const actDays = days.filter(x => (x.w || 0) > 0 || (x.n || 0) > 0).length;
+  const totW = days.reduce((a, x) => a + (x.w || 0), 0);
+  const ch = q('.ac-chz');
+  if (ch) ch.innerHTML = days.length ? '<div class="ac-ch">' + days.map((x, i) => {
+    const h = x.w ? Math.max(4, Math.round(x.w / mx * 56)) : 2;
+    const tip = esc(x.d) + ' · ▶ ' + fmtDur(x.w) + ' · ⬇️ ' + (x.n || 0) + ' ملف' + (x.b ? ' (' + fmtSize(x.b) + ')' : '') + (x.dl ? ' · 📲 ' + fmtSize(x.dl) : '');
+    return '<div class="ac-cb' + (i === days.length - 1 ? ' td' : '') + '" title="' + tip + '"><i class="' + (x.w ? '' : 'z') + '" style="height:' + h + 'px"></i><span>' + esc(String(x.d || '').slice(8)) + '</span></div>';
+  }).join('') + '</div>' : '<div class="ac-empty">مفيش بيانات.</div>';
+  const av = q('.ac-avg'); if (av) av.textContent = fmtDur(totW / 14);
+  const ad = q('.ac-days'); if (ad) ad.textContent = actDays + '/14';
   // ===== مشاهدة النهارده =====
   const td = (d.days || []).slice(-1)[0], tc = q('.ac-today');
   if (tc) tc.textContent = fmtDur(td ? td.w : 0);
@@ -15060,7 +15126,8 @@ async function actFillLast(list) {
         const {d} = await api('/activity/' + encodeURIComponent(u.name));
         actFill(root, d || {}, u);
       } catch (e) {
-        root.querySelectorAll('.ac-rec,.ac-pul').forEach(x => x.innerHTML = '<div class="ac-empty">مقدرتش أحمّل البيانات.</div>');
+        root.querySelectorAll('.ac-rec,.ac-pul,.ac-chz').forEach(x => x.innerHTML = '<div class="ac-empty">مقدرتش أحمّل البيانات.</div>');
+        root.querySelectorAll('.ac-today,.ac-avg,.ac-days').forEach(x => x.textContent = '—');
       }
     }
   };
