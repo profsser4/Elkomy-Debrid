@@ -10747,6 +10747,11 @@ function stopPlayer() {
   $('results').innerHTML = '';
   pgClose();
 }
+// زرار الرجوع في تطبيق أندرويد: التطبيق بينادي دي، ولو رجّعت false يقفل التطبيق (إحنا في الرئيسية)
+window.nativeBack = function () {
+  if (VS.length > 1) { history.back(); return true; }
+  return false;
+};
 function goBack() {
   const i = VS.indexOf('d');
   if (i > 0) history.go(-(VS.length - i));
