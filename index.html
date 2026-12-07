@@ -12019,10 +12019,10 @@ function renderScoped(loading) {
 function setSrcF(id) { SRCF = id; renderAll(false); const o = $('sp'); if (o) o.scrollTop = 0; }
 const spImg = u => (u && isTv()) ? String(u).replace(/\/t\/p\/(?:w\d+|original)\//, '/t/p/w185/') : u;
 function spCard(x, i) {
-  const t = x.t, c = spCat(x), th = spImg(x.s.thumb(t)), key = spKey(x);
+  const t = x.t, c = t.type === 'tv' ? 'tv' : 'movie', th = spImg(x.s.thumb(t)), key = spKey(x);
   return '<div class="spc" tabindex="0" onclick="srcOpen(' + i + ')">' +
     '<div class="spi">' + (th ? '<img ' + lzA(th) + ' alt="">' : '<div class="noimg">🎬</div>') +
-    '<span class="spk ' + c + '">' + (c === 'tv' ? '📺 مسلسل' : '🎬 فيلم') + '</span></div>' +
+    '<span class="spk ' + c + '">' + (x.s.id === 'aadd' ? '🌍 ' : '') + (c === 'tv' ? '📺 مسلسل' : '🎬 فيلم') + '</span></div>' +
     '<div class="spt">' + esc(t.title) + '</div>' +
     '<div class="spm">' + esc(t.year || '') + '</div>' +
     '<div class="spm sprt" data-k="' + esc(key) + '">' + (SPG.rt[key] || '') + '</div></div>';
@@ -12075,14 +12075,16 @@ function renderAllNow(loading) {
   $('spBar').innerHTML = '<div class="fbar">' + SP_TABS.map(tb =>
     '<button class="fc' + (f === tb[0] ? ' on' : '') + '" onclick="setSrcF(\'' + tb[0] + '\')">' + tb[1] + ' (' + (tb[0] === 'all' ? ALL.length : by(tb[0]).length) + ')</button>').join('') + '</div>';
   let h = (f === 'all') ? spLib2HTML() : '';
-  [['movie', '🎬 الأفلام'], ['tv', '📺 المسلسلات'], ['iptv', '📡 IPTV'], ['torrent', '🧲 التورنت'], ['usn', '📰 Usenet'], ['dm', '▶️ Dailymotion'], ['arc', '🏛 Archive.org'], ['rt', '🇷🇺 Rutube']].forEach(g => {
+  [['aadd', '🌍 إضافات عربي'], ['movie', '🎬 الأفلام'], ['tv', '📺 المسلسلات'], ['iptv', '📡 IPTV'], ['torrent', '🧲 التورنت'], ['usn', '📰 Usenet'], ['dm', '▶️ Dailymotion'], ['arc', '🏛 Archive.org'], ['rt', '🇷🇺 Rutube']].forEach(g => {
     const c = g[0];
     if (f !== 'all' && f !== c) return;
     const l = by(c);
     if (!l.length) return;
-    const lim = (f === 'all' && c !== 'movie' && c !== 'tv') ? (c === 'iptv' ? 12 : 6) : l.length;
+    const lim = (f === 'all' && c !== 'movie' && c !== 'tv') ? ((c === 'iptv' || c === 'aadd') ? 12 : 6) : l.length;
     const body = c === 'iptv'
       ? '<div class="spg">' + l.slice(0, lim).map(o => spIv(o.x, o.i)).join('') + '</div>'
+      : c === 'aadd'
+      ? '<div class="spg">' + l.slice(0, lim).map(o => spCard(o.x, o.i)).join('') + '</div>'
       : (c === 'movie' || c === 'tv')
       ? '<div class="spg">' + l.map(o => spCard(o.x, o.i)).join('') + '</div>'
       : '<div class="spl">' + l.slice(0, lim).map(o => (c === 'torrent' ? spTor : c === 'usn' ? spUsn : spDm)(o.x, o.i)).join('') + '</div>';
@@ -12162,7 +12164,7 @@ async function libAddFromCur() {
 function srcOpen(i) {
   const x = ALL[i];
   if (!x) return;
-  if (x.s.id !== 'titles' && x.s.id !== 'iptv') { if (VS[VS.length - 1] !== 'p') pushView('p'); scrollToResults(); }
+  if (x.s.id !== 'titles' && x.s.id !== 'iptv' && x.s.id !== 'aadd') { if (VS[VS.length - 1] !== 'p') pushView('p'); scrollToResults(); }
   x.s.open(x.t);
 }
 
