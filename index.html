@@ -122,7 +122,7 @@ html.playing #pl{display:block}
 .ep .sub{font-size:22px;color:#7f93bd;margin-right:16px;white-space:nowrap;overflow:hidden;max-width:700px;text-overflow:ellipsis}
 #seps{position:absolute;left:80px;right:560px;top:500px;bottom:30px;overflow:hidden}
 .dinfo h1.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sresB{display:flex}
+#sresB{display:flex;flex-wrap:wrap}
 .cwb{position:absolute;left:0;right:0;bottom:68px;height:9px;background:rgba(255,255,255,.28)}
 .cwb i{display:block;height:9px;background:#38bdf8}
 .card .ag{position:absolute;bottom:76px;left:8px;background:rgba(0,0,0,.8);color:#fff;border-radius:6px;padding:0 9px;font-size:19px}
@@ -4277,12 +4277,21 @@ var list = [], rows0 = [];
 grp.forEach(function (g) { if (g.list.length) list = list.concat(g.list); });
 if (!list.length) return sxFail('مفيش نسخ متاحة', function () { sxPickVer(sp); }, null);
 sxLeave();
-grp.forEach(function (g) {
-if (!g.list.length) return;   /* الإضافات اللي مفيهاش نتايج مش بتظهر */
-rows0.push({txt: g.icon + ' ' + g.name + '  ·  ' + (g.list.length ? g.list.length + ' نسخة' : (g.err || 'مفيش نتايج')), sub: '', ico: g.icon, fn: function () {}});
-g.list.slice(0, 20).forEach(function (v) { rows0.push(sxVerRow(sp, v)); });
+var gs = grp.filter(function (g) { return g.list.length; });   /* الإضافات اللي مفيهاش نتايج مش بتظهر */
+/* تابات الإضافات جنب بعض فوق (زي الموبايل): الكل + كل إضافة بعدد نسخها */
+function draw(k) {
+var tabs = [{t: 'الكل ' + list.length, on: k < 0, fn: function () { draw(-1); }}].concat(gs.map(function (g, i) {
+return {t: g.icon + ' ' + String(g.name).slice(0, 18) + ' ' + g.list.length, on: k === i, fn: function () { draw(i); }};
+}));
+var rows = [];
+gs.forEach(function (g, i) {
+if (k >= 0 && k !== i) return;
+if (k < 0) rows.push({txt: g.icon + ' ' + g.name + '  ·  ' + g.list.length + ' نسخة', sub: '', ico: g.icon, fn: function () { draw(i); }});
+g.list.slice(0, k < 0 ? 20 : 60).forEach(function (v) { rows.push(sxVerRow(sp, v)); });
 });
-sxList('النسخ حسب الإضافة (⚡ = جاهزة فوراً)', rows0);
+sxList('النسخ حسب الإضافة (⚡ = جاهزة فوراً)', rows, 'مفيش نسخ', tabs);
+}
+draw(gs.length > 1 ? -1 : 0);
 }
 ads.forEach(function (a, i) {
 var spa = sxMix(sp, {aid: a.id, mid: ''});
