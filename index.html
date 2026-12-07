@@ -10752,8 +10752,32 @@ function stopPlayer() {
   pgClose();
 }
 // زرار الرجوع في تطبيق أندرويد: التطبيق بينادي دي، ولو رجّعت false يقفل التطبيق (إحنا في الرئيسية)
+// بنعتمد على history.back() الأول، ولو الـ WebView مابعتش popstate (بيحصل في أندرويد مع pushState على نفس الرابط)
+// بنقفل الشاشة اللي فوق يدوي عشان الرجوع مايخرجش من التطبيق
+let BACK_T = 0;
+function popTop() {
+  const top = VS.pop();
+  if (top === 'p') stopPlayer();
+  else if (top === 'd') closeDetails();
+  else if (top === 'b') closeBrowse();
+  else if (top === 'c') clibHide();
+  else if (top === 'iv') ivHide();
+  else if (top === 's') spHide();
+  else if (top === 'g2') setSecHide();
+  else if (top === 'g') setHide();
+}
 window.nativeBack = function () {
-  if (VS.length > 1) { history.back(); return true; }
+  if (VS.length > 1) {
+    const n0 = VS.length;
+    try { history.back(); } catch (e) {}
+    clearTimeout(BACK_T);
+    BACK_T = setTimeout(() => {
+      if (VS.length === n0 && n0 > 1) { popTop(); if (window.spSync) spSync(); }
+    }, 350);
+    return true;
+  }
+  // احتياطي: لو صفحة المسلسل/الفيلم مفتوحة والـ VS مش متسجّل فيه، اقفلها بدل ما التطبيق يقفل
+  if ($('details') && $('details').style.display !== 'none' && $('details').style.display !== '') { closeDetails(); return true; }
   return false;
 };
 function goBack() {
@@ -10764,17 +10788,8 @@ function goBack() {
 window.addEventListener('popstate', e => {
   const n = (e.state && e.state.n) || 1;
   if (n > VS.length) { history.go(VS.length - n); return; }
-  while (VS.length > n) {
-    const top = VS.pop();
-    if (top === 'p') stopPlayer();
-    else if (top === 'd') closeDetails();
-    else if (top === 'b') closeBrowse();
-    else if (top === 'c') clibHide();
-    else if (top === 'iv') ivHide();
-    else if (top === 's') spHide();
-    else if (top === 'g2') setSecHide();
-    else if (top === 'g') setHide();
-  }
+  clearTimeout(BACK_T);
+  while (VS.length > n) popTop();
   if (window.spSync) spSync();
 });
 function handleDeepLink() {
