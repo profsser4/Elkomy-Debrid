@@ -5947,7 +5947,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <input id="rgName" class="login-input" placeholder="الاسم (اختياري)" autocomplete="name" maxlength="40">
 <input id="rgPhone" type="tel" inputmode="tel" class="login-input" placeholder="رقم التليفون (01012345678)" autocomplete="tel" style="direction:ltr">
 <input id="rgEmail" type="email" class="login-input" placeholder="الإيميل" autocapitalize="off" autocorrect="off" autocomplete="email" style="direction:ltr">
-<input id="rgUser" class="login-input" placeholder="اسم المستخدم (إنجليزي)" autocapitalize="off" autocorrect="off" autocomplete="username">
+<input id="rgUser" class="login-input" placeholder="اسم المستخدم (إنجليزي، الأرقام اختياري)" autocapitalize="off" autocorrect="off" autocomplete="username">
 <div class="pw"><input id="rgPass" type="password" class="login-input" placeholder="كلمة المرور (6 حروف على الأقل)" autocomplete="new-password"><button type="button" class="eye" onclick="eye('rgPass',this)">👁</button></div>
 <button class="login-btn" id="rgGo" onclick="rgSubmit()">إنشاء الحساب</button>
 <div class="llinks"><a onclick="lTab('in')">← رجوع للدخول</a></div>
@@ -14458,7 +14458,7 @@ function renderUsers() {
       ub('#f59e0b', u.name, 'usNotify', '🔔', 'إرسال إشعار') + ub('#475569', u.name, 'usPass', '🔑', 'كلمة المرور') + ub('var(--danger)', u.name, 'usDel', '🗑', 'حذف') + '</div></div>';
   }).join('')
     || warn('مفيش مستخدمين. ضيف أول واحد.')) +
-    '<input id="usName" class="search-input ltr" style="margin-top:10px" placeholder="اسم المستخدم (إنجليزي وأرقام)" autocapitalize="off" autocorrect="off">' +
+    '<input id="usName" class="search-input ltr" style="margin-top:10px" placeholder="اسم المستخدم (إنجليزي، الأرقام اختياري)" autocapitalize="off" autocorrect="off">' +
     '<input id="usPh" type="tel" class="search-input ltr" placeholder="رقم التليفون (اختياري)">' +
     '<input id="usEm" type="email" class="search-input ltr" placeholder="الإيميل (اختياري)" autocapitalize="off">' +
     '<div class="pw"><input id="usPass" type="password" class="search-input ltr" placeholder="الباسورد"><button type="button" class="eye" onclick="eye(\'usPass\',this)">👁</button></div>' +
