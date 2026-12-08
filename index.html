@@ -2173,7 +2173,7 @@ else {
 h = '<span class="ci">' + (P.paused ? IC.play : IC.pause) + '</span><span class="ci">' + IC.b10 + '</span><span class="ci">' + IC.f10 + '</span>';
 h += '<span class="ttl">' + esc(P.title) + '</span>';
 if (nxHas()) h += '<span class="ci lbl">' + IC.next + '<em>الحلقة التالية</em></span>';
-h += '<span class="ci lbl">' + IC.sub + '<em>' + (P.subOff ? 'الترجمة مقفولة · 1 تشغيل' : 'الصوت والترجمة والتوقيت ↑ ↓') + '</em></span>';
+h += '<span class="ci lbl">' + IC.sub + '<em>' + (P.subOff ? 'الترجمة مقفولة · 1 تشغيل' : 'خيارات المشغّل ↑ ↓') + '</em></span>';
 }
 if (h !== P.ch) { P.ch = h; $('plctl').innerHTML = h; }
 if (!live) {
@@ -2493,6 +2493,20 @@ function mnFoc(r) { return !!r && ((r.t === 'opt' && !!r.fn) || r.t === 'chips')
 function mnBuild() {
 var A = null; try { A = webapis.avplay; } catch (e) {}
 MN.cols = [];
+if (MN.view === 'opts') {
+var q = [];
+q.push({t: 'opt', label: '🔊  الصوت والترجمة', fn: function () { mnOpen(); }});
+q.push({t: 'opt', label: '⏱  ضبط توقيت الترجمة (تقديم / تأخير)', fn: function () { mnClose(); syOpenOld(); }});
+q.push({t: 'opt', label: '🎨  شكل الترجمة', fn: function () { mnOpen(); MN.view = 'style'; MN.c = 0; MN.r = -1; MN.k = 0; cuePreview(); mnBuild(); mnPaint(); }});
+q.push({t: 'opt', label: P.subOff ? '💬  تشغيل الترجمة' : '🚫  إيقاف الترجمة', fn: function () { mnClose(); subToggle(false); }});
+q.push({t: 'opt', label: '⏩  تقديم دقيقة', fn: function () { mnClose(); seekBy(6, 0); }});
+q.push({t: 'opt', label: '⏪  رجوع دقيقة', fn: function () { mnClose(); seekBy(-6, 0); }});
+if (nxHas()) q.push({t: 'opt', label: '⏭  الحلقة التالية', fn: function () { mnClose(); nxNow(); }});
+if (P.rawUrl && P.hlsUrl) q.push({t: 'opt', label: P.rawMode ? '🔁  رجوع للبث المحوَّل' : '🎞  تشغيل الملف الأصلي', fn: function () { mnSource(); }});
+if (P.kind === 'site' && SX.lastSp) q.push({t: 'opt', label: '🔄  جرّب نسخة تانية', fn: function () { mnClose(); mnNextVer(false); }});
+MN.cols.push({title: 'خيارات المشغّل', rows: q});
+mnFix(); return;
+}
 if (MN.view === 'style') {
 var o = cueGet(), rows = [];
 [['sz', 'الحجم', CUE_SZ], ['bg', 'الخلفية', CUE_BG], ['col', 'اللون', CUE_COL]].forEach(function (g) {
@@ -2556,7 +2570,7 @@ MN.c = c2; MN.r = i;
 }
 function mnPaint() {
 var m = $('plmenu'); mnFix();
-m.className = 'mn2' + (MN.view === 'style' ? ' st' : ''); m.innerHTML = ''; m.style.maxHeight = ''; m.style.overflow = '';
+m.className = 'mn2' + (MN.view === 'style' || MN.view === 'opts' ? ' st' : ''); m.innerHTML = ''; m.style.maxHeight = ''; m.style.overflow = '';
 var fe = null, fb = null;
 MN.cols.forEach(function (cc, ci) {
 var col = D.createElement('div'); col.className = 'mc';
@@ -2602,6 +2616,11 @@ return true;
 }
 if (MN.view === 'style') { MN.view = 'main'; MN.c = 0; MN.r = -1; MN.k = 0; mnBuild(); mnPaint(); return true; }
 mnClose(); return true;
+}
+function mnOpts() {
+if (P.kind === 'live') return;
+MN = {cols: [], c: 0, r: -1, k: 0, view: 'opts', audio: [], en: [], loadingAudio: false};
+mnBuild(); mnPaint(); ovShow(true);
 }
 function mnOpen() {
 if (P.kind === 'live') return;
@@ -2931,8 +2950,8 @@ if (k === 10252) { pauseToggle(); return true; }
 if (k === 39 || k === 417) { seekBy(1, rep); return true; }
 if (k === 37 || k === 412) { seekBy(-1, rep); return true; }
 if (k === 404) { syOpen(); return true; }
-if (k === 38 || k === 428) { if (P.kind === 'live') zap(-1); else mnOpen(); return true; }
-if (k === 40 || k === 427) { if (P.kind === 'live') zap(1); else syOpen(); return true; }
+if (k === 38 || k === 428) { if (P.kind === 'live') zap(-1); else mnOpts(); return true; }
+if (k === 40 || k === 427) { if (P.kind === 'live') zap(1); else mnOpts(); return true; }
 if (k === 49 && P.kind !== 'live') { subToggle(false); return true; }
 if (k === 50 && P.kind !== 'live') { subToggle(true); return true; }
 if (k === 48 && XS && P.kind !== 'live') { fixReset(); return true; }
