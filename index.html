@@ -16638,6 +16638,7 @@ async function srcLoad(my) {
   });
 }
 function srcDraw() {
+  if (window.dlsDraw) dlsDraw();
   const m = $('srcp'); if (!m || !cur) return;
   const top = m.scrollTop;
   const ep = SRC.s != null ? 'S' + p2(SRC.s) + 'E' + p2(SRC.e || 1) : '';
@@ -16715,7 +16716,7 @@ async function bestVer(s, e, q) {
   const okv = all0.filter(v => v.hash || !(v.risky || /2160|4K/i.test(v.q)));
   return (okv.length ? okv : all0)[0] || null;
 }
-async function quickDownload(s, e) {
+async function quickDownloadOld(s, e) {
   if (noDl()) return;
   { const pk = pickGet(s, e);
     if (pk) {   // نفس اللينك اللي اخترته
@@ -20960,6 +20961,96 @@ async function aieUndo(id) {
   if (!res.r.ok || !res.d.ok) alert(res.d.error || 'فشل التراجع'); else alert('اتراجع ✅ — استنى الـ Deploy');
   aieLoad(true);
 }
+</script>
+
+<style>
+/* ===== سيرفرات التحميل (بوتوم شيت) ===== */
+#dlsheet{position:fixed;inset:0;z-index:99997;display:flex;align-items:flex-end;direction:rtl}
+#dlsheet .dls-bg{position:absolute;inset:0;background:#000b}
+#dlsheet .dls-box{position:relative;width:100%;max-height:88vh;overflow-y:auto;background:#1c1c1c;border-radius:28px 28px 0 0;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px #000;animation:dlsUp .22s ease-out}
+@keyframes dlsUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+#dlsheet .dls-grip{width:64px;height:5px;border-radius:4px;background:#555;margin:2px auto 18px;border:0;display:block;padding:0}
+#dlsheet .dls-h{color:#fff;font-size:22px;font-weight:800;text-align:center;margin:0 0 6px}
+#dlsheet .dls-s{color:#9a9a9a;font-size:13px;text-align:center;margin:0 0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dlsheet .dls-row{display:flex;align-items:center;gap:14px;background:#222;border:1.5px solid #333;border-radius:24px;padding:16px 18px;margin:0 0 14px;cursor:pointer}
+#dlsheet .dls-row:active{background:#2b2b2b}
+#dlsheet .dls-go{flex:none;width:60px;height:60px;border-radius:50%;border:2.5px solid #e50914;color:#e50914;display:flex;align-items:center;justify-content:center;background:none;padding:0}
+#dlsheet .dls-go svg{width:28px;height:28px}
+#dlsheet .dls-i{flex:1;min-width:0;text-align:right}
+#dlsheet .dls-n{color:#fff;font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dlsheet .dls-m{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#dlsheet .dls-c{display:inline-block;background:#2f2f2f;border:1px solid #444;color:#bdbdbd;border-radius:9px;padding:3px 10px;font-size:13px;direction:ltr}
+#dlsheet .dls-c.ok{color:#facc15;border-color:#5a4d12}
+#dlsheet .dls-q{flex:none;min-width:70px;text-align:center;border:2px solid #facc15;color:#facc15;border-radius:14px;padding:8px 12px;font-size:17px;font-weight:800;direction:ltr}
+#dlsheet .dls-st{color:#9a9a9a;text-align:center;padding:18px 6px;font-size:15px}
+#dlsheet .dls-st i{display:inline-block;width:16px;height:16px;border:2.5px solid #444;border-top-color:#e50914;border-radius:50%;animation:dlsSp 1s linear infinite;vertical-align:middle;margin-left:8px}
+@keyframes dlsSp{to{transform:rotate(360deg)}}
+#dlsheet .dls-ft{display:block;width:100%;background:none;border:1.5px dashed #444;color:#cfcfcf;border-radius:16px;padding:13px;font-size:15px;font-weight:700;margin-top:4px;font-family:inherit}
+</style>
+<script>
+/* ===== سيرفرات التحميل: كل النسخ من كل الإضافات (جودة + اسم الإضافة + الحجم) في شيت واحد ===== */
+const QRANK = {'4K': 0, '1080p': 1, '720p': 2, '480p': 3};
+function dlsRows() {
+  const out = [];
+  (SRC.secs || []).forEach((sec, si) => (sec.items || []).forEach((v, ii) => out.push({si: si, ii: ii, v: v, name: sec.name})));
+  out.sort((a, b) => {
+    const qa = QRANK[qOf(a.v)] ?? 9, qb = QRANK[qOf(b.v)] ?? 9;
+    return qa - qb || (b.v.instant ? 1 : 0) - (a.v.instant ? 1 : 0) || (b.v.size || 0) - (a.v.size || 0);
+  });
+  return out;
+}
+function dlsDraw() {
+  const m = document.getElementById('dlsheet'); if (!m || !cur) return;
+  const box = m.querySelector('.dls-box'), top = box.scrollTop;
+  const ep = DLS.s != null ? 'S' + p2(DLS.s) + 'E' + p2(DLS.e || 1) : '';
+  const loading = (SRC.secs || []).some(sec => sec.st === 'load');
+  const rows = dlsRows();
+  let h = '<button class="dls-grip" onclick="dlsClose()" aria-label="إغلاق"></button><div class="dls-h">سيرفرات التحميل</div>' +
+    '<div class="dls-s">' + esc((cur.title || cur.name || '') + (ep ? ' · ' + ep : '')) + '</div>';
+  if (DLS.lib) h += '<div class="dls-row" onclick="dlsLib()"><button class="dls-go" aria-label="تحميل">' + IC('dl') + '</button>' +
+    '<div class="dls-i"><div class="dls-n">📚 مكتبتي</div><div class="dls-m"><span class="dls-c ok">⚡ فوري</span></div></div><div class="dls-q">أصلي</div></div>';
+  rows.forEach(r => {
+    const v = r.v, q = qOf(v), ql = q !== 'أخرى' ? q : (v.q || 'HD');
+    const L = {eg: '🇪🇬 مدبلج مصري', ar: '🇸🇦 مدبلج عربي', asub: '🔤 ترجمة عربي', sub: '🔤 مترجم', arsite: '🔤 ترجمة عربي', orig: '🎙 لغة أصلية'};
+    let lk = ''; try { lk = L[verLang(v).k] || ''; } catch (x) {}
+    h += '<div class="dls-row" onclick="dlsPick(' + r.si + ',' + r.ii + ')"><button class="dls-go" aria-label="تحميل">' + IC('dl') + '</button>' +
+      '<div class="dls-i"><div class="dls-n">' + esc(r.name) + '</div><div class="dls-m">' +
+      '<span class="dls-c">' + esc(v.size ? fmtSize(v.size) : 'حجم غير معروف') + '</span>' +
+      (v.instant ? '<span class="dls-c ok">⚡ فوري</span>' : '<span class="dls-c">⏳ بطيء</span>') +
+      (lk ? '<span class="dls-c">' + lk + '</span>' : '') +
+      '</div></div><div class="dls-q">' + esc(ql) + '</div></div>';
+  });
+  if (loading) h += '<div class="dls-st"><i></i>جارٍ جلب السيرفرات من الإضافات...</div>';
+  else if (!rows.length && !DLS.lib) h += '<div class="dls-st">مفيش سيرفرات تحميل متاحة للحلقة دي دلوقتي</div>';
+  h += '<button class="dls-ft" onclick="dlsAuto()">⚡ أنسب نسخة تلقائي</button>';
+  box.innerHTML = h; box.scrollTop = top;
+}
+const DLS = {s: null, e: null, lib: false};
+function dlsClose() { const m = document.getElementById('dlsheet'); if (m) m.remove(); SRC.seq++; document.body.style.overflow = ''; }
+function dlsPick(si, ii) { const m = document.getElementById('dlsheet'); if (m) m.remove(); srcPlay(si, ii, 1); }
+function dlsAuto() { const s = DLS.s, e = DLS.e; dlsClose(); quickDownloadOld(s, e); }
+function dlsLib() { const s = DLS.s, e = DLS.e; dlsClose(); quickDownloadOld(s, e); }
+async function dlsOpen(s, e) {
+  if (noDl()) return;
+  if (!cur || (!cur.imdb && !cur.id)) return alert('العمل ده مالوش بيانات كافية للتحميل');
+  const old = document.getElementById('dlsheet'); if (old) old.remove();
+  DLS.s = s == null ? null : s; DLS.e = DLS.s == null ? null : (e || 1);
+  SRC.s = DLS.s; SRC.e = DLS.e; SRC.tab = ''; SRC.secs = [];
+  want = DLS.s != null ? {s: DLS.s, e: DLS.e} : null;
+  VER.s = SRC.s; VER.e = SRC.e;
+  try { DLS.lib = !!libFor(cur, DLS.s, DLS.e); } catch (x) { DLS.lib = false; }
+  const m = document.createElement('div'); m.id = 'dlsheet';
+  m.innerHTML = '<div class="dls-bg" onclick="dlsClose()"></div><div class="dls-box"></div>';
+  document.body.appendChild(m);
+  const my = ++SRC.seq;
+  dlsDraw();
+  srcLoad(my);
+}
+const _qdOld = quickDownloadOld;
+window.quickDownload = function (s, e) {
+  if (typeof isTv === 'function' && isTv()) return _qdOld(s, e);
+  return dlsOpen(s, e);
+};
 </script>
 </body>
 </html>
