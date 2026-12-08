@@ -305,6 +305,12 @@ html,body{background:#0e1131}
 #plctl .ci.lbl em{font-style:normal;font-size:26px;font-weight:600;margin-left:12px;color:#fff;direction:rtl}
 #plctl .lv{background:#e50914;color:#fff;font-weight:800;font-size:24px;letter-spacing:2px;padding:4px 16px;border-radius:4px}
 #plctl .sp{display:none}
+#plctl .ci.b{height:84px;min-width:84px;justify-content:center;border-radius:42px;margin:0 14px 0 0;opacity:.92}
+#plctl .ci.b.dim svg{opacity:.45}
+#plctl .ci.b em{font-style:normal;font-size:28px;font-weight:700;margin-left:14px;white-space:nowrap;direction:rtl;color:#000}
+#plctl .ci.b.f{background:#fff;padding:0 30px;opacity:1;box-shadow:0 0 0 4px rgba(255,255,255,.35)}
+#plctl .ci.b.f svg{fill:#000;filter:none}
+#plctl .ci.b.f svg text{fill:#000}
 #pltop{padding:46px 80px 110px;background:linear-gradient(to bottom,rgba(0,0,0,.85),rgba(0,0,0,0));text-align:left;direction:ltr}
 #pltitle{font-size:38px;font-weight:700;color:#fff}
 #plsub{font-size:26px;color:#d2d2d2;direction:rtl;text-align:left}
@@ -2124,6 +2130,7 @@ function buf(on) { $('plbuf').style.display = on ? 'block' : 'none'; }
 function plmsg(t) { var e = $('plmsg'); e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
 function ovShow(keep) {
 $('plbar').className = 'show'; clearTimeout(P.ovT);
+if (P.cf >= 0) keep = true;
 if (!keep) P.ovT = setTimeout(function () { $('plbar').className = ''; $('plnum').style.display = 'none'; }, 4500);
 }
 var IC = {
@@ -2169,12 +2176,7 @@ $('plrow').style.display = live ? 'none' : 'flex'; $('pltm').textContent = '';
 $('plpause').style.display = 'none';
 var h;
 if (live) h = '<span class="lv">LIVE</span><span class="ttl">' + esc(P.title) + '</span>';
-else {
-h = '<span class="ci">' + (P.paused ? IC.play : IC.pause) + '</span><span class="ci">' + IC.b10 + '</span><span class="ci">' + IC.f10 + '</span>';
-h += '<span class="ttl">' + esc(P.title) + '</span>';
-if (nxHas()) h += '<span class="ci lbl">' + IC.next + '<em>الحلقة التالية</em></span>';
-h += '<span class="ci lbl">' + IC.sub + '<em>' + (P.subOff ? 'الترجمة مقفولة · 1 تشغيل' : 'خيارات المشغّل ↑ ↓') + '</em></span>';
-}
+else h = ctlHtml();
 if (h !== P.ch) { P.ch = h; $('plctl').innerHTML = h; }
 if (!live) {
 var p = P.pos + (P.acc || 0); if (p < 0) p = 0; if (P.dur && p > P.dur) p = P.dur;
@@ -2350,7 +2352,7 @@ plmsg('تعذّر تشغيل المحتوى' + (P.errText ? '\n(' + P.errText.sl
 }
 function stopPlay() {
 if (!P.on) return;
-saveP(false); if (P.kind === 'site') sdFlush(); ivsFlush(); P.on = false; P.sid++; clearTimeout(P.ovT); clearTimeout(P.seekT); TM = null; MN = null; nxHide(); syClose(); $('plmenu').style.display = 'none'; subShow('');
+saveP(false); if (P.kind === 'site') sdFlush(); ivsFlush(); P.on = false; P.cf = -1; P.sid++; clearTimeout(P.ovT); clearTimeout(P.seekT); TM = null; MN = null; nxHide(); syClose(); $('plmenu').style.display = 'none'; subShow('');
 engineStop(); plmsg(''); buf(false); $('plbar').className = ''; $('plnum').style.display = 'none';
 D.documentElement.className = '';
 if (P.kind === 'site') sxAfterPlay();
@@ -2616,6 +2618,52 @@ return true;
 }
 if (MN.view === 'style') { MN.view = 'main'; MN.c = 0; MN.r = -1; MN.k = 0; mnBuild(); mnPaint(); return true; }
 mnClose(); return true;
+}
+
+/* ===== صف أزرار تحت شريط التشغيل (زي نتفلكس): ↓ يدخل الصف، ◀ ▶ تنقّل بين الأزرار، OK تنفّذ، ↑ أو رجوع يخرج ===== */
+IC.audio = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+IC.timer = '<svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>';
+IC.palette = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>';
+IC.film = '<svg viewBox="0 0 24 24"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>';
+IC.refresh = '<svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>';
+function ctlItems() {
+var L = [], R = [];
+L.push({ic: P.paused ? IC.play : IC.pause, lb: P.paused ? 'تشغيل' : 'إيقاف مؤقت', fn: function () { pauseToggle(); }});
+L.push({ic: IC.b10, lb: 'رجوع 10 ثواني', fn: function () { seekBy(-1, 0); }});
+L.push({ic: IC.f10, lb: 'تقديم 10 ثواني', fn: function () { seekBy(1, 0); }});
+if (nxHas()) L.push({ic: IC.next, lb: 'الحلقة التالية', fn: function () { P.cf = -1; nxNow(); }});
+R.push({ic: IC.audio, lb: 'الصوت والترجمة', fn: function () { mnOpen(); }});
+R.push({ic: IC.sub, lb: P.subOff ? 'تشغيل الترجمة' : 'إيقاف الترجمة', dim: !!P.subOff, fn: function () { subToggle(false); ovPaint(); }});
+R.push({ic: IC.timer, lb: 'توقيت الترجمة (تقديم / تأخير)', fn: function () { P.cf = -1; syOpenOld(); }});
+R.push({ic: IC.palette, lb: 'شكل الترجمة', fn: function () { mnOpen(); MN.view = 'style'; MN.c = 0; MN.r = -1; MN.k = 0; cuePreview(); mnBuild(); mnPaint(); }});
+if (P.rawUrl && P.hlsUrl) R.push({ic: IC.film, lb: P.rawMode ? 'البث المحوَّل' : 'الملف الأصلي', fn: function () { mnSource(); }});
+if (P.kind === 'site' && SX.lastSp) R.push({ic: IC.refresh, lb: 'نسخة تانية', fn: function () { P.cf = -1; mnNextVer(false); }});
+return {L: L, R: R, all: L.concat(R)};
+}
+function ctlHtml() {
+var it = ctlItems(), n = it.all.length;
+if (P.cf >= n) P.cf = n - 1;
+function one(x, i) { var f = P.cf === i; return '<span class="ci b' + (f ? ' f' : '') + (x.dim ? ' dim' : '') + '">' + x.ic + (f ? '<em>' + x.lb + '</em>' : '') + '</span>'; }
+var h = '';
+it.L.forEach(function (x, i) { h += one(x, i); });
+h += '<span class="ttl">' + esc(P.title) + '</span>';
+it.R.forEach(function (x, i) { h += one(x, it.L.length + i); });
+return h;
+}
+function ctlOpen() {
+if (P.kind === 'live') return;
+if (!(P.cf >= 0)) P.cf = 0;
+P.ch = ''; ovPaint(); ovShow(true);
+}
+function ctlExit() { P.cf = -1; P.ch = ''; ovPaint(); ovShow(); }
+function ctlKey(e) {
+var k = e.keyCode, it = ctlItems().all, n = it.length;
+if (k === 37 || k === 39) { P.cf = Math.max(0, Math.min(n - 1, P.cf + (k === 39 ? 1 : -1))); ovPaint(); ovShow(true); return true; }
+if (k === 40) { ovShow(true); return true; }
+if (k === 38 || k === 10009 || k === 8 || k === 27 || k === 413) { ctlExit(); return true; }
+if (k === 13) { var x = it[P.cf]; if (x && x.fn) x.fn(); if (P.cf >= 0) { P.ch = ''; ovPaint(); ovShow(true); } return true; }
+P.cf = -1; P.ch = ''; ovPaint();
+return playerKey(e);
 }
 function mnOpts() {
 if (P.kind === 'live') return;
@@ -2932,6 +2980,7 @@ var k = e.keyCode;
 if (SY) return syKey(e);
 if (MN) return mnKey(k, e);
 if (TM) return tmKey(k);
+if (P.cf >= 0 && P.kind !== 'live') return ctlKey(e);
 if (P.kind !== 'live' && (k === 403 || k === 406) && !P.sctx) { trackMenu(k === 403 ? 'AUDIO' : 'TEXT'); return true; }
 if (P.kind === 'site' && (k === 403 || k === 406 || k === 53)) { mnOpen(); return true; }
 return playerKey2(e);
@@ -2950,8 +2999,8 @@ if (k === 10252) { pauseToggle(); return true; }
 if (k === 39 || k === 417) { seekBy(1, rep); return true; }
 if (k === 37 || k === 412) { seekBy(-1, rep); return true; }
 if (k === 404) { syOpen(); return true; }
-if (k === 38 || k === 428) { if (P.kind === 'live') zap(-1); else mnOpts(); return true; }
-if (k === 40 || k === 427) { if (P.kind === 'live') zap(1); else mnOpts(); return true; }
+if (k === 38 || k === 428) { if (P.kind === 'live') zap(-1); else ctlOpen(); return true; }
+if (k === 40 || k === 427) { if (P.kind === 'live') zap(1); else ctlOpen(); return true; }
 if (k === 49 && P.kind !== 'live') { subToggle(false); return true; }
 if (k === 50 && P.kind !== 'live') { subToggle(true); return true; }
 if (k === 48 && XS && P.kind !== 'live') { fixReset(); return true; }
