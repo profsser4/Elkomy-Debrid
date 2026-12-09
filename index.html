@@ -4902,6 +4902,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v104: «نسيت كلمة السر» في خطوة الكود (حقل كلمة جديدة اختياري)، والأسماء الجديدة حروف إنجليزي وأرقام بس
   v103: تغيير تجريبي لرقم النسخة (page v103) عشان نتأكد إن التعديل اتطبق
   v102: صفحة مصادر جديدة بملء الشاشة (زي Nuvio): تبويب لكل إضافة جنب بعض + نتايج كل إضافة تحت اسمها، وأي «تغيير نسخة» بيفتحها بدل ما ينزل تحت، والحلقات اللي بعد كده بتاخد نفس المصدر اللي اخترته أول مرة
   v101: شاشة الإضافات بكروت (تشغيل/تعطيل، تحديث، إعدادات، ترتيب)، وكل ما تدخل على عمل بتشوف المصادر (تبويب لكل إضافة) وتختار، واللينك اللي اخترته بيتحفظ ويكمّل عليه الاستكمال والتحميل
@@ -6037,7 +6038,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=103;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=104;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -6056,6 +6057,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <div id="lmB" style="display:none">
 <p class="lhint" id="lmInfo"></p>
 <input id="lmCode" class="login-input otp" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code">
+<input id="lmNewPw" class="login-input" type="password" maxlength="200" placeholder="نسيت كلمة السر؟ اكتب كلمة جديدة هنا (اختياري)" autocomplete="new-password">
 <button class="login-btn" id="lmGo" onclick="codeVerify()">تأكيد ودخول</button>
 <button class="lbtn2" id="lmResend" onclick="codeSend(true)">إعادة إرسال الكود</button>
 <div class="llinks"><a onclick="lmBack()">← تغيير الإيميل</a></div>
@@ -6075,7 +6077,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <input id="rgName" class="login-input" placeholder="الاسم (اختياري)" autocomplete="name" maxlength="40">
 <input id="rgPhone" type="tel" inputmode="tel" class="login-input" placeholder="رقم التليفون (01012345678)" autocomplete="tel" style="direction:ltr">
 <input id="rgEmail" type="email" class="login-input" placeholder="الإيميل" autocapitalize="off" autocorrect="off" autocomplete="email" style="direction:ltr">
-<input id="rgUser" class="login-input" placeholder="اسم المستخدم (إنجليزي، الأرقام اختياري)" autocapitalize="off" autocorrect="off" autocomplete="username">
+<input id="rgUser" class="login-input" placeholder="اسم المستخدم (حروف إنجليزي وأرقام بس)" autocapitalize="off" autocorrect="off" autocomplete="username">
 <div class="pw"><input id="rgPass" type="password" class="login-input" placeholder="كلمة المرور (6 حروف على الأقل)" autocomplete="new-password"><button type="button" class="eye" onclick="eye('rgPass',this)">👁</button></div>
 <button class="login-btn" id="rgGo" onclick="rgSubmit()">إنشاء الحساب</button>
 <div class="llinks"><a onclick="lTab('in')">← رجوع للدخول</a></div>
@@ -7462,7 +7464,7 @@ async function rgSubmit() {
   const em = $('rgEmail').value.trim().toLowerCase(), ph = $('rgPhone').value.trim(), nm = $('rgName').value.trim();
   if (ph.replace(/\D/g, '').length < 8) { lErr('اكتب رقم تليفون صحيح (مثال: 01012345678)'); return; }
   if (!EML.test(em)) { lErr('اكتب إيميل صحيح'); return; }
-  if (!/^[a-z0-9_.-]{3,20}$/.test(u)) { lErr('الاسم 3-20 حرف إنجليزي أو أرقام أو _ . -'); return; }
+  if (!/^[a-z0-9]{3,20}$/.test(u)) { lErr('الاسم 3-20 حرف إنجليزي أو أرقام بس (من غير رموز ولا مسافات)'); return; }
   if (p.length < 6) { lErr('كلمة المرور لازم 6 حروف على الأقل'); return; }
   lBusy('rgGo', true, 'جاري الإنشاء...');
   try {
@@ -7499,9 +7501,13 @@ function lmBack() { clearInterval(LG.tm); $('lmB').style.display = 'none'; $('lm
 async function codeVerify() {
   const code = $('lmCode').value.replace(/\D/g, '');
   if (code.length !== 6) { lErr('اكتب الكود (6 أرقام)'); return; }
+  const npw = ($('lmNewPw') ? $('lmNewPw').value : '').trim();
+  if (npw && npw.length < 6) { lErr('كلمة السر الجديدة لازم 6 حروف على الأقل'); return; }
   lErr(''); lBusy('lmGo', true, 'جاري التأكيد...');
   try {
-    const {r, j} = await lPost('/auth/email/verify', {email: LG.email, code});
+    const body = {email: LG.email, code};
+    if (npw) { body.reset = 1; body.password = npw; }
+    const {r, j} = await lPost('/auth/email/verify', body);
     if (r.ok && j.token) { clearInterval(LG.tm); finishLogin(j, true); }
     else if (r.status === 423) alert(j.error || 'الحساب موقوف. كلّم الأدمن.');
     else lErr(j.error || 'الكود غلط');
@@ -14713,7 +14719,7 @@ function renderUsers() {
       ub('#f59e0b', u.name, 'usNotify', '🔔', 'إرسال إشعار') + ub('#475569', u.name, 'usPass', '🔑', 'كلمة المرور') + ub('var(--danger)', u.name, 'usDel', '🗑', 'حذف') + '</div></div>';
   }).join('')
     || warn('مفيش مستخدمين. ضيف أول واحد.')) +
-    '<input id="usName" class="search-input ltr" style="margin-top:10px" placeholder="اسم المستخدم (إنجليزي، الأرقام اختياري)" autocapitalize="off" autocorrect="off">' +
+    '<input id="usName" class="search-input ltr" style="margin-top:10px" placeholder="اسم المستخدم (حروف إنجليزي وأرقام بس)" autocapitalize="off" autocorrect="off">' +
     '<input id="usPh" type="tel" class="search-input ltr" placeholder="رقم التليفون (اختياري)">' +
     '<input id="usEm" type="email" class="search-input ltr" placeholder="الإيميل (اختياري)" autocapitalize="off">' +
     '<div class="pw"><input id="usPass" type="password" class="search-input ltr" placeholder="الباسورد"><button type="button" class="eye" onclick="eye(\'usPass\',this)">👁</button></div>' +
