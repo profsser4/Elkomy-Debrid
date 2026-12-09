@@ -3383,7 +3383,7 @@ add('🎚', 'الجودة', i.q);
 add('💾', 'المساحة', i.sz ? szs(i.sz) : '');
 add('📄', 'اسم الملف', i.fname, 1);
 sxList(i.title + (i.ep ? '  ' + i.ep : ''), rows);
-$('sgrid').insertAdjacentHTML('afterbegin', '<div class="cwi"><div class="cwbar"><i style="width:' + pct + '%"></i></div><div class="cwg">' + t.join('') + '</div></div>');
+$('sgrid').insertAdjacentHTML('beforeend', '<div class="cwi" style="margin-top:22px"><div class="cwbar"><i style="width:' + pct + '%"></i></div><div class="cwg">' + t.join('') + '</div></div>');
 $('sgrid').scrollTop = 0;
 if (i.tmdb && i.ep) api('/season?id=' + enc(i.tmdb) + '&n=' + enc(i.s), {}, function (e, st, d) {
 var cell = document.querySelector('.cwt[data-lb="متاح المشاهدة"]'); if (!cell) return;
@@ -13469,7 +13469,7 @@ function cwPage(i) {
     '<div style="padding:0 16px;margin-top:-34px;position:relative"><div style="font-size:22px;font-weight:800;line-height:1.3">' + esc(i.title) + '</div>' +
     (i.ep ? '<div style="color:#e50914;font-weight:800;margin-top:4px">' + esc(i.ep) + '</div>' : '') +
     '<div style="height:8px;background:#2a3246;border-radius:5px;overflow:hidden;margin:14px 0 16px"><i style="display:block;height:100%;width:' + pct.toFixed(0) + '%;background:#e50914"></i></div></div>' +
-    '<div class="cwpg">' + cells.join('') + '</div><div id="cwBtns" style="margin-top:8px"></div>';
+    '<div id="cwBtns" style="margin:0 0 16px"></div><div class="cwpg">' + cells.join('') + '</div>';
   document.body.appendChild(m);
   document.body.style.overflow = 'hidden';
   const close = () => { m.remove(); document.body.style.overflow = ''; };
