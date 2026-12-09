@@ -3366,15 +3366,16 @@ if (tv) {
 if (it.eps) left = Math.max(0, it.eps - it.e);
 try { var its = SD.items[PID] || {}, k; w = 0; for (k in its) { var x = its[k]; if (x && !x.del && x.type === 'tv' && String(x.tmdb) === String(it.tmdb) && x.done) w++; } } catch (e) {}
 }
-return {title: it.title, ep: tv ? 'S' + p2(it.s) + 'E' + p2(it.e) : '', pos: it.pos || 0, dur: it.dur || 0, done: !!it.done, epsLeft: left, watched: w, sn: cwSrcOf(it), sz: it.sz || 0, q: cwQualOf(it), fname: it.fname || ''};
+return {tmdb: it.tmdb, s: it.s, e: it.e, title: it.title, ep: tv ? 'S' + p2(it.s) + 'E' + p2(it.e) : '', pos: it.pos || 0, dur: it.dur || 0, done: !!it.done, epsLeft: left, watched: w, sn: cwSrcOf(it), sz: it.sz || 0, q: cwQualOf(it), fname: it.fname || ''};
 }
 function cwTvPage(i, rows) {
 var rest = i.dur ? Math.max(0, i.dur - i.pos) : 0, pct = (!i.done && i.dur) ? Math.min(100, Math.round(i.pos / i.dur * 100)) : (i.done ? 100 : 0), t = [];
-function add(ic, lb, v, w) { if (v !== '' && v != null) t.push('<div class="cwt' + (w ? ' w' : '') + '"><b>' + ic + ' ' + esc(lb) + '</b><span>' + esc(String(v)) + '</span></div>'); }
+function add(ic, lb, v, w) { if (v !== '' && v != null) t.push('<div class="cwt' + (w ? ' w' : '') + '" data-lb="' + esc(lb) + '"><b>' + ic + ' ' + esc(lb) + '</b><span>' + esc(String(v)) + '</span></div>'); }
 add('🎞', i.done ? 'الحلقة اللي خلصتها' : 'الحلقة', i.ep);
 add('👁', 'شاهدت', i.pos > 5 ? cwMin(i.pos) : '');
 add('⏳', 'فاضل منها', (!i.done && rest) ? cwMin(rest) : '');
 add('🕒', 'مدتها', i.dur ? cwMin(i.dur) : '');
+add('📡', 'متاح المشاهدة', (i.tmdb && i.ep) ? 'جاري التحقق...' : '', 1);
 add('📺', 'باقي حلقات الموسم', i.epsLeft != null ? i.epsLeft + ' حلقة' : '');
 add('✅', 'حلقات خلصتها', i.watched ? i.watched + ' حلقة' : '');
 add('🌐', 'المصدر', i.sn);
@@ -3384,6 +3385,14 @@ add('📄', 'اسم الملف', i.fname, 1);
 sxList(i.title + (i.ep ? '  ' + i.ep : ''), rows);
 $('sgrid').insertAdjacentHTML('afterbegin', '<div class="cwi"><div class="cwbar"><i style="width:' + pct + '%"></i></div><div class="cwg">' + t.join('') + '</div></div>');
 $('sgrid').scrollTop = 0;
+if (i.tmdb && i.ep) api('/season?id=' + enc(i.tmdb) + '&n=' + enc(i.s), {}, function (e, st, d) {
+var cell = document.querySelector('.cwt[data-lb="متاح المشاهدة"]'); if (!cell) return;
+var eps = (d && d.episodes) || [], today = new Date().toISOString().slice(0, 10), ready = 0, wait = 0, nx = '';
+if (!eps.length) { cell.parentNode.removeChild(cell); return; }
+eps.forEach(function (x) { if (x.n > i.e || (x.n === i.e && !i.done)) { if (x.date && x.date <= today) ready++; else { wait++; if (!nx && x.date) nx = x.date; } } });
+var tx = ready + ' حلقة جاهزة للمشاهدة'; if (wait) tx += ' · ' + wait + ' في الانتظار (لسه ما نزلوش)' + (nx ? ' · الجاية ' + nx : '');
+cell.querySelector('span').textContent = tx;
+});
 }
 function cwTvAsk(key) {
 var it = getItem(key); if (!it || it.del) return;
@@ -3736,13 +3745,13 @@ if (t.id) return opn(ty, t.id);
 if (t.imdb) {
 toast('جاري فتح العمل...');
 return api('/stremio/find?imdb=' + enc(t.imdb) + '&type=' + enc(t.type || ty), {}, function (e, s, d) {
-if (d && d.id) opn(d.type || ty, d.id); else toast((d && d.error) || 'مش لاقي العمل ده');
+if (d && d.id) opn(d.type || ty, d.id); else toast((d && d.error) || 'غير متوفر مؤقتاً');
 });
 }
 if (t.lk) {
 toast('جاري فتح العمل...');
 return api('/stremio/lookup?q=' + enc(t.title) + '&type=' + enc(t.type || ty) + '&year=' + enc(t.year || ''), {}, function (e, s, d) {
-if (d && d.id) opn(d.type || ty, d.id); else toast((d && d.error) || 'مش لاقي العمل ده');
+if (d && d.id) opn(d.type || ty, d.id); else toast((d && d.error) || 'غير متوفر مؤقتاً');
 });
 }
 toast('العمل ده مش متاح للفتح على التلفزيون');
@@ -6005,7 +6014,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 .adh{display:flex;align-items:center;gap:12px}
 .adlogo{width:64px;height:64px;border-radius:16px;background:#111;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;flex:none}
 .adlogo img{width:100%;height:100%;object-fit:cover}
-.adt{flex:1;min-width:0}.adt b{display:block;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adt small{color:#9ca3af}
+.adt{flex:1;min-width:0}.adt b{display:block;font-size:19px;line-height:1.35;white-space:normal;overflow:visible;word-break:break-word}.adt small{color:#9ca3af}
 .adsw{position:relative;width:52px;height:30px;flex:none}.adsw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
 .adsw i{position:absolute;inset:0;border-radius:15px;background:#3a3a3a;transition:.2s}
 .adsw i:before{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
@@ -7920,25 +7929,21 @@ function toggleRow(id, on) {
 function stRow() {
   if (!SLIB.length) return '';
   return '<h3 class="sec">📚 مكتبة Stremio</h3><div class="hrow">' + SLIB.map(t =>
-    '<div class="poster" data-i="' + esc(t.imdb) + '" data-t="' + esc(t.type) + '" onclick="openImdb(this.dataset.i,this.dataset.t)">' +
+    '<div class="poster" data-i="' + esc(t.imdb) + '" data-t="' + esc(t.type) + '" data-q="' + esc(t.title) + '" onclick="openImdb(this.dataset.i,this.dataset.t,this.dataset.q)">' +
     (t.poster ? '<img ' + lzA(t.poster) + ' alt="">' : '<div class="noimg">🎬</div>') +
     '<div class="t">' + esc(t.title) + '<div class="y">' + esc(t.year) + '</div></div></div>').join('') + '</div>';
 }
 async function openLookup(el) {
   try {
     const {d} = await api('/stremio/lookup?q=' + encodeURIComponent(el.dataset.q) + '&type=' + encodeURIComponent(el.dataset.t) + '&year=' + encodeURIComponent(el.dataset.y || ''));
-    if (d.error || !d.id) {
-      const si = $('searchInput');
-      if (si) { si.value = el.dataset.q || ''; unifiedSearch(true); }
-      return;
-    }
+    if (d.error || !d.id) { toast('غير متوفر مؤقتاً', true); return; }
     openDetails(d.type, d.id);
   } catch (e) { alert('مش قادر أوصل للسيرفر'); }
 }
-async function openImdb(imdb, type) {
+async function openImdb(imdb, type, title) {
   try {
     const {d} = await api('/stremio/find?imdb=' + encodeURIComponent(imdb) + '&type=' + encodeURIComponent(type));
-    if (d.error || !d.id) return alert(d.error || 'مش لاقي العمل ده');
+    if (d.error || !d.id) return toast('غير متوفر مؤقتاً', true);
     openDetails(d.type, d.id);
   } catch (e) { alert('مش قادر أوصل للسيرفر'); }
 }
@@ -8163,7 +8168,7 @@ function row(title, list, rid) {
   if (rid && isTv() && list.length > TV_ROW_N) list = list.slice(0, TV_ROW_N);     // التلفزيون: 6 أعمال بس في الصف + زرار «المزيد»
   return '<h3 class="sec">' + title + (ROLE === 'admin' && _aid ? ' <button class="agear" aria-label="إعدادات الإضافة" onclick="addonGear(\'' + esc(_aid) + '\')">⚙</button>' : '') + '</h3><div class="hrow">' + list.map(t =>
     (t.id ? '<div class="poster"' + faAttr(t) + ' onclick="' + (t.aid ? 'faSet(this);' : '') + 'openDetails(\'' + t.type + '\',' + t.id + ')">'
-      : t.imdb ? '<div class="poster"' + faAttr(t) + ' data-i="' + esc(t.imdb) + '" data-t="' + esc(t.type) + '" onclick="' + (t.aid ? 'faSet(this);' : '') + 'openImdb(this.dataset.i,this.dataset.t)">'
+      : t.imdb ? '<div class="poster"' + faAttr(t) + ' data-i="' + esc(t.imdb) + '" data-t="' + esc(t.type) + '" data-q="' + esc(t.title) + '" onclick="' + (t.aid ? 'faSet(this);' : '') + 'openImdb(this.dataset.i,this.dataset.t,this.dataset.q)">'
       : '<div class="poster"' + faAttr(t) + ' data-q="' + esc(t.title) + '" data-y="' + esc(t.year) + '" data-t="' + esc(t.type) + '" onclick="' + (t.aid ? 'faSet(this);' : '') + 'openLookup(this)">') +
     (t.rating > 0 ? '<span class="rt">★ ' + Number(t.rating).toFixed(1) + '</span>' : '') +
     (t.cl ? '<span class="agb lv' + (t.lv < 0 ? 'u' : t.lv) + '">' + esc(t.cl) + '</span>' : '') +
@@ -11812,7 +11817,7 @@ const SOURCES = [
    open: t => {
      FAD = {aid: t.aid, mid: t.mid || '', pend: true};   // التشغيل بيتحصر على الإضافة دي بس
      if (t.id) return openDetails(t.type, t.id);
-     if (t.imdb) return openImdb(t.imdb, t.type);
+     if (t.imdb) return openImdb(t.imdb, t.type, t.title);
      if (t.lk) return openLookup({dataset: {q: t.title, t: t.type, y: t.year || ''}});
    }},
   {id: 'titles', icon: '🎬', name: 'أعمال', color: '#8b5cf6',
@@ -11825,7 +11830,7 @@ const SOURCES = [
    meta: t => (t.type === 'tv' ? '📺 مسلسل' : '🎬 فيلم') + (t.year ? ' · ' + t.year : '') + (t.title_ar ? ' · ' + t.title_ar : ''),
    open: t => {
      if (t.id) return openDetails(t.type, t.id);
-     if (t.imdb) return openImdb(t.imdb, t.type);
+     if (t.imdb) return openImdb(t.imdb, t.type, t.title);
      if (t.lk) return openLookup({dataset: {q: t.title, t: t.type, y: t.year || ''}});
    }},
   {id: 'iptv', icon: '📡', name: 'IPTV', color: '#ff5a36', quiet: true,
@@ -13435,7 +13440,7 @@ function cwInfo(it, btns) {
     if (it.eps) epsLeft = Math.max(0, it.eps - it.e);
     try { watched = Object.values((UD.items[PID] || {})).filter(x => x && !x.del && x.type === 'tv' && String(x.tmdb) === String(it.tmdb) && x.done).length; } catch (e) {}
   }
-  return {title: it.title || 'العمل', poster: it.poster, ep: tv ? 'S' + p2(it.s) + 'E' + p2(it.e) : '',
+  return {tmdb: it.tmdb, s: it.s, e: it.e, title: it.title || 'العمل', poster: it.poster, ep: tv ? 'S' + p2(it.s) + 'E' + p2(it.e) : '',
     pos: it.pos || 0, dur: it.dur || 0, done: !!it.done, epsLeft: epsLeft, watched: watched,
     sn: cwSrcName(it), sz: it.sz || 0, q: cwQual(it), fname: it.fname || '', btns: btns};
 }
@@ -13443,11 +13448,12 @@ function cwPage(i) {
   const old = document.getElementById('cwPage'); if (old) old.remove();
   const rest = i.dur ? Math.max(0, i.dur - i.pos) : 0, pct = (!i.done && i.dur) ? Math.min(100, i.pos / i.dur * 100) : (i.done ? 100 : 0);
   const cells = [];
-  const add = (ic, lb, v, w) => { if (v !== '' && v != null) cells.push('<div class="cwpc' + (w ? ' w' : '') + '"><small>' + ic + ' ' + esc(lb) + '</small><b>' + esc(String(v)) + '</b></div>'); };
+  const add = (ic, lb, v, w) => { if (v !== '' && v != null) cells.push('<div class="cwpc' + (w ? ' w' : '') + '" data-lb="' + esc(lb) + '"><small>' + ic + ' ' + esc(lb) + '</small><b>' + esc(String(v)) + '</b></div>'); };
   add('🎞', i.done ? 'الحلقة اللي خلصتها' : 'الحلقة', i.ep);
   add('👁', 'شاهدت', i.pos > 5 ? cwMin(i.pos) : '');
   add('⏳', 'فاضل منها', !i.done && rest ? cwMin(rest) : '');
   add('🕒', 'مدتها', i.dur ? cwMin(i.dur) : '');
+  add('📡', 'متاح المشاهدة', (i.tmdb && i.ep) ? 'جاري التحقق...' : '', 1);
   add('📺', 'باقي حلقات الموسم', i.epsLeft != null ? i.epsLeft + ' حلقة' : '');
   add('✅', 'حلقات خلصتها', i.watched ? i.watched + ' حلقة' : '');
   add('🌐', 'المصدر', i.sn);
@@ -13476,6 +13482,37 @@ function cwPage(i) {
     bx.appendChild(x);
   });
   const c = document.createElement('button'); c.className = 'cwpb'; c.style.background = '#1e293b'; c.style.color = '#cbd5e1'; c.textContent = 'رجوع'; c.onclick = close; bx.appendChild(c);
+  cwAvail(i, m);
+}
+// حلقات المسلسل المتاحة (نزلت فعلاً) والمنتظرة (لسه ما نزلتش) من بيانات TMDB
+async function cwAvailCalc(tmdb, s, e, done) {
+  const {d} = await api('/season?id=' + encodeURIComponent(tmdb) + '&n=' + encodeURIComponent(s));
+  const eps = (d && d.episodes) || [];
+  if (!eps.length) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  let ready = 0, wait = 0, next = '';
+  eps.forEach(x => {
+    if (x.n > e || (x.n === e && !done)) {
+      if (x.date && x.date <= today) ready++;
+      else { wait++; if (!next && x.date) next = x.date; }
+    }
+  });
+  return {ready: ready, wait: wait, next: next};
+}
+function cwAvailText(r) {
+  if (!r) return '';
+  let t = r.ready + ' حلقة جاهزة للمشاهدة';
+  if (r.wait) t += ' · ' + r.wait + ' في الانتظار (لسه ما نزلوش)' + (r.next ? ' · الجاية ' + r.next : '');
+  return t;
+}
+async function cwAvail(i, m) {
+  if (!(i.tmdb && i.ep)) return;
+  const cell = m.querySelector('[data-lb="متاح المشاهدة"] b');
+  if (!cell) return;
+  try {
+    const r = await cwAvailCalc(i.tmdb, i.s, i.e, i.done);
+    if (r) cell.textContent = cwAvailText(r); else cell.parentNode.remove();
+  } catch (x) { cell.parentNode.remove(); }
 }
 function cwAsk(key) {
   const it = getItem(key);
