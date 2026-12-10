@@ -16896,7 +16896,7 @@ function srcCacheSet(k, items) {
 }
 const srcSig = items => (items || []).map(v => (v.hash || v.ref || v.title || '') + '|' + (v.instant ? 1 : 0)).join('~');
 async function srcLoad(my) {
-  try { if (!ABIND_OK) await abindLoad(); } catch (x) {}
+  try { if (!ABIND_OK || Date.now() - ABIND_T > 10000) await abindLoad(); } catch (x) {}   // بنحدّث ترتيب الإضافات كل مرة
   if (my !== SRC.seq) return;
   const q = '/stremio/streams?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id +
     (SRC.s != null ? '&s=' + SRC.s + '&e=' + (SRC.e || 1) : '');
