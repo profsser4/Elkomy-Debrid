@@ -16881,7 +16881,7 @@ function srcPage(s, e, tab) {
 function srcClose() { const m = $('srcp'); if (m) m.style.display = 'none'; SRC.noIso = false; SRC.seq++; document.body.style.overflow = ''; }
 function srcTab(k) { SRC.tab = k; srcDraw(); const m = $('srcp'); if (m) m.scrollTop = 0; }
 // كاش المصادر على الجهاز: أول مرة بتتحمّل، بعد كده بتظهر فورًا من الجهاز وبتتحدّث في الخلفية (الجديد بيظهر مكانه)
-const SRC_TTL = 7 * 86400000;
+const SRC_TTL = 6 * 3600000;   // لينكات الإضافات بتنتهي: كاش الجهاز 6 ساعات بس
 const srcCK = aid => 'srcc:' + (cur ? cur.type + ':' + cur.id : '') + ':' + (SRC.s == null ? '' : SRC.s + 'x' + (SRC.e || 1)) + ':' + aid;
 function srcCacheGet(k) {
   try { const o = JSON.parse(localStorage.getItem(k) || 'null'); return o && o.items && Date.now() - o.t < SRC_TTL ? o : null; } catch (x) { return null; }
