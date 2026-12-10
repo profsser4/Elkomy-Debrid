@@ -16961,7 +16961,7 @@ function srcCard(v, si, ii) {
   const tag = ql === '4K' ? 'UHD' : ql === '1080p' ? 'FHD' : ql === '720p' ? 'HD' : ql === '480p' ? 'SD' : '';
   const L = {eg: '🇪🇬 مدبلج مصري', ar: '🇸🇦 مدبلج عربي', asub: '🔤 ترجمة عربي', sub: '🔤 مترجم', arsite: '🔤 ترجمة عربي', orig: '🎙 لغة أصلية', foreign: '🌐 لغة تانية', fdub: '🌐 دبلجة أجنبي'};
   const lk = verLang(v).k;
-  const chips = (v.size ? '<span class="ch">📦 ' + esc(fmtSize(v.size)) + '</span>' : '') +
+  const chips = (v.size ? '<span class="ch">📦 ' + (v.size_est ? '~' : '') + esc(fmtSize(v.size)) + '</span>' : '') +
     (v.instant ? '<span class="ch ok">⚡ فوري</span>' : '<span class="ch slow">⏳ بطيء</span>') +
     (L[lk] ? '<span class="ch lang">' + L[lk] + '</span>' : '') +
     '<span class="ch">' + (v._ar ? '🇪🇬 الإضافة العربي' : (v.hash ? '🧲 تورنت' : '🔗 مباشر')) + '</span>' +
