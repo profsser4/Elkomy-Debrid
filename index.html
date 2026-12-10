@@ -4084,10 +4084,12 @@ fin2(set);
 });
 }
 /* أي مسلسل/فيلم يعدّي على الإضافة العربي الأول، ولو مفيش نتايج يكمّل على باقي المصادر والتورنت */
+function sxSolo(aid) { var a = (SX.streams || []), i; for (i = 0; i < a.length; i++) if (a[i].id === aid) return !!a[i].solo; return false; }
 function sxVersions(sp, tok, cb) {
 if (!SX.bindT) return abLoad(function () { sxVersions(sp, tok, cb); });   /* لازم نعرف الإضافة العربي الأول مهما كان مدخل التشغيل (استكمال/بحث/...) */
 if (sp && sp.aid) return sxAddonVersions(sp, tok, function (err, list) {   /* مربوط بالإضافة العربي: لو الحلقة مش عندها نكمّل على باقي المصادر */
 if (!err && list && list.length) return cb(null, list);
+if (sxSolo(sp.aid)) return cb(err || 'الإضافة معزولة: مفيش نتايج فيها للعمل ده', []);   /* 🔒 معزولة: مانطلعش برّاها */
 sxVersionsT(sp, tok, cb);
 });
 if (sp && SX.ar && sp.id) {
@@ -16246,7 +16248,8 @@ async function fetchVersions(s, e) {
   const q = '/play/versions?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id +
     '&q=' + encodeURIComponent(cur.qname || cur.title || '') +
     (s ? '&s=' + s + '&e=' + (e || 1) : '');
-  const {d} = await api(q);
+  const isoV = faSolo();
+  const {d} = isoV ? {d: {versions: []}} : await api(q);   // معزولة: من غير بحث تورنت
   let vs = d.versions || [];
   {   // شيل النسخ المكررة (نفس الـhash أو نفس الاسم+الحجم)
     const seen = new Map();
@@ -16258,10 +16261,10 @@ async function fetchVersions(s, e) {
     vs = [...seen.values()];
   }
   // الإضافة العربي الأول في قايمة النسخ كمان (نسخها بتتعلّم _ar وبتطلع فوق كل التورنت)
-  if (AR_AID && !faOn() && cur) {
+  if ((isoV ? FAD.aid : AR_AID) && (isoV || !faOn()) && cur) {
     try {
       const rr = await api('/stremio/streams?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id +
-        '&aid=' + encodeURIComponent(AR_AID) + (s ? '&s=' + s + '&e=' + (e || 1) : ''));
+        '&aid=' + encodeURIComponent(isoV ? FAD.aid : AR_AID) + (s ? '&s=' + s + '&e=' + (e || 1) : ''));
       const have = new Map(vs.filter(v => v.hash).map(v => [String(v.hash).toLowerCase(), v]));
       const ar = [];
       for (const x of ((rr.d && rr.d.results) || [])) {
@@ -16849,7 +16852,8 @@ function playSpec(spec) {
 function openSources(s, e) { return srcPage(s, e); }
 const srcOf = v => v._ar ? 'العربي' : String(v.addon || v.indexer || v.src || (v.hash ? 'تورنت' : 'روابط')).replace(/['"<>]/g, '').slice(0, 24);
 // ===== صفحة المصادر (زي Nuvio): صفحة جديدة، الإضافات جنب بعض، ونتايج كل إضافة تحت اسمها =====
-const SRC = {s: null, e: null, tab: '', secs: [], seq: 0};
+const SRC = {s: null, e: null, tab: '', secs: [], seq: 0, noIso: false};
+const srcIsoAid = () => (!SRC.noIso && faSolo()) ? FAD.aid : '';   // معزولة: التاب الوحيد هو الإضافة دي
 const srcKey = () => 'psrc:' + (cur ? cur.type + ':' + cur.id : '');
 function seriesSrcSet(aid, name) { try { localStorage.setItem(srcKey(), JSON.stringify({aid: aid, name: name})); } catch (x) {} }
 function seriesSrcGet() { try { const o = JSON.parse(localStorage.getItem(srcKey()) || 'null'); return o && o.aid ? o : null; } catch (x) { return null; } }
@@ -16874,7 +16878,7 @@ function srcPage(s, e, tab) {
   srcDraw();
   srcLoad(my);
 }
-function srcClose() { const m = $('srcp'); if (m) m.style.display = 'none'; SRC.seq++; document.body.style.overflow = ''; }
+function srcClose() { const m = $('srcp'); if (m) m.style.display = 'none'; SRC.noIso = false; SRC.seq++; document.body.style.overflow = ''; }
 function srcTab(k) { SRC.tab = k; srcDraw(); const m = $('srcp'); if (m) m.scrollTop = 0; }
 // كاش المصادر على الجهاز: أول مرة بتتحمّل، بعد كده بتظهر فورًا من الجهاز وبتتحدّث في الخلفية (الجديد بيظهر مكانه)
 const SRC_TTL = 7 * 86400000;
@@ -16912,8 +16916,9 @@ async function srcLoad(my) {
   if (my !== SRC.seq) return;
   const q = '/stremio/streams?type=' + cur.type + '&imdb=' + encodeURIComponent(cur.imdb || '') + '&tmdb=' + cur.id +
     (SRC.s != null ? '&s=' + SRC.s + '&e=' + (SRC.e || 1) : '');
-  SRC.secs = (ABSTREAMS || []).map(a => ({k: a.id, name: a.name, st: 'load', items: [], err: ''}));
-  SRC.secs.push({k: '_tor', name: '🧲 تورنت', st: 'load', items: [], err: ''});
+  const isoAid = srcIsoAid();
+  SRC.secs = (ABSTREAMS || []).filter(a => !isoAid || a.id === isoAid).map(a => ({k: a.id, name: a.name, st: 'load', items: [], err: ''}));
+  if (!isoAid) SRC.secs.push({k: '_tor', name: '🧲 تورنت', st: 'load', items: [], err: ''});
   // الترتيب هو ترتيب الإضافات عندك (نفس ترتيب Stremio بعد المزامنة)، والتورنت آخر حاجة
   // اللي اتحمّل قبل كده يظهر فورًا، والتحديث بيشتغل في الخلفية
   SRC.secs.forEach(sec => {
@@ -16980,6 +16985,7 @@ function srcDraw() {
       (sec.st === 'ok' && sec.items.length ? ' <b>' + sec.items.length + '</b>' : sec.st === 'load' ? ' <i class="spn"></i>' : sec.st === 'err' ? ' ⚠' : '') + '</button>').join('') +
     '<button class="st rf" onclick="srcPage(SRC.s,SRC.e,SRC.tab)" aria-label="تحديث">⟳</button></div>';
   h += '<div class="srcbody">';
+  if (srcIsoAid()) h += '<div class="srchid">🔒 إضافة معزولة: بنعرض اللي جواها بس · <a href="#" onclick="SRC.noIso=true;srcPage(SRC.s,SRC.e,\'\');return false">عرض كل المصادر</a></div>';
   shown.filter(sec => !SRC.tab || sec.k === SRC.tab).forEach(sec => {
     const si = SRC.secs.indexOf(sec);
     h += '<div class="srcsec"><div class="srcsh">' + esc(sec.name) + (sec.st === 'ok' && sec.items.length ? ' <em>' + sec.items.length + '</em>' : '') + (sec.st === 'load' ? '<span>جارٍ الجلب...</span>' : (sec.rv ? '<span>⟳ بيتحدّث...</span>' : (sec.hp ? '<span>🙈 مخفي ' + sec.hp + ' باك</span>' : ''))) + '</div>';
@@ -16993,7 +16999,7 @@ function srcDraw() {
   });
   { const hid = SRC.secs.filter(sec => sec.st === 'ok' && !sec.items.length && sec.k !== '_tor');
     if (hid.length) h += '<div class="srchid">إضافات مفيهاش نتايج للحلقة دي: ' + hid.map(x => esc(x.name)).join('، ') + '</div>'; }
-  h += '<button class="fc srcman" onclick="srcClose();goManual(SRC.s,SRC.e)">🔍 بحث يدوي في التورنت بالاسم</button>' +
+  h += srcIsoAid() ? '</div>' : '<button class="fc srcman" onclick="srcClose();goManual(SRC.s,SRC.e)">🔍 بحث يدوي في التورنت بالاسم</button>' +
     '<button class="fc srcman" onclick="togglePickMode();srcClose()">⚡ تشغيل تلقائي بدل قايمة المصادر</button></div>';
   m.innerHTML = h;
   m.scrollTop = top;
@@ -20852,7 +20858,10 @@ async function stDirect(s, e, mode, soft) {
   } catch (x) { if (soft) return false; toast('❌ تعذّر الاتصال بالإضافة', true); return; }
   if (my !== seq) return !!soft;
   const all = (d && d.results) || [];
-  if (!all.length) { if (soft) return false; if (faOn()) return stFallback(s, e, mode); toast('❌ ' + ((d && d.error) || 'الإضافة مرجعتش نتايج للحلقة دي'), true); return; }
+  if (!all.length) {
+    const isoA = typeof soft === 'string' ? soft : (!soft && faOn() ? FAD.aid : '');
+    if (isoA && addonSolo(isoA)) { toast('🔒 الإضافة معزولة: مفيش نتايج فيها للعمل ده (مش هندوّر برّاها)', true); return true; }
+    if (soft) return false; if (faOn()) return stFallback(s, e, mode); toast('❌ ' + ((d && d.error) || 'الإضافة مرجعتش نتايج للحلقة دي'), true); return; }
   let list = all.filter(wantOK);
   if (!list.length) list = all.filter(t => !info(t.title).pack);
   if (!list.length) list = all;
@@ -21022,6 +21031,8 @@ function faKeep(t, i, f) {
   } catch (x) {}
 }
 function faOn() { return !!(FAD && !FAD.pend && cur && FAD.type === cur.type && String(FAD.id) === String(cur.id)); }
+const addonSolo = aid => !!(aid && (ABSTREAMS || []).some(a => a.id === aid && a.solo));   // إضافة معزولة 🔒
+const faSolo = () => faOn() && addonSolo(FAD.aid);   // العمل ده جاي من إضافة معزولة (أو مربوط بيها)
 function faQS() { return faOn() ? '&aid=' + encodeURIComponent(FAD.aid) + (FAD.mid ? '&mid=' + encodeURIComponent(FAD.mid) : '') : ''; }
 (function () {
   const od = window.openDetails;
