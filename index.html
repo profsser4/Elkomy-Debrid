@@ -333,6 +333,8 @@ html,body{background:#0e1131}
 /* next episode card + countdown */
 #plnext{position:absolute;right:60px;bottom:110px;display:none;direction:rtl;background:rgba(0,0,0,.55);border-radius:12px;padding:10px 24px;animation:nxin .4s ease-out}
 #plbar.show~#plnext{bottom:330px}
+#plskip{position:absolute;right:60px;bottom:230px;display:none;direction:rtl;background:rgba(0,0,0,.7);border:3px solid #fff;border-radius:12px;padding:14px 30px;color:#fff;font-size:30px;font-weight:700}
+#plbar.show~#plskip{bottom:450px}
 @keyframes nxin{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
 #plnext .nxw{display:flex;align-items:center;gap:16px}
 #plnext .nxr{position:relative;flex:none;width:56px;height:56px}
@@ -728,7 +730,7 @@ body{color:var(--tx)}
 <div id="pl">
   <div id="plbar"><div id="plrow"><span id="pltm" class="tm"></span><div id="plprog"><div id="plfill"><b id="plcur"></b></div></div><span id="pldur"></span></div><div id="plctl"></div></div>
   <div id="pltop"><div id="pltitle"></div><div id="plsub"></div></div><div id="plpause">&#10074;&#10074;</div>
-  <div id="plnext"></div><div id="plsync"></div><div id="plsubt"></div><div id="plmenu"></div><div id="plnum"></div><div id="plbuf"></div><div id="plmsg"></div>
+  <div id="plnext"></div><div id="plskip"></div><div id="plsync"></div><div id="plsubt"></div><div id="plmenu"></div><div id="plnum"></div><div id="plbuf"></div><div id="plmsg"></div>
 </div>
 
 <div id="kb"><div id="kbt"></div><div id="kbpv"></div><div id="kbk"></div><div id="kbh"></div></div>
@@ -2266,9 +2268,51 @@ function onTime(t) {
 CLK.t = t; CLK.at = Date.now();
 P.pos = t;
 if (XS) xsTick(t);
+try { sktTick(t); } catch (e) {}
 if (P.kind !== 'live' && !P.dur && P.av) { try { P.dur = webapis.avplay.getDuration() / 1000; } catch (e) {} }
 if ($('plbar').className === 'show' && !P.acc) ovPaint(); else nxTick();
 if (P.key && P.kind !== 'live' && t - P.lastSave > 12) { P.lastSave = t; saveP(false); }
+}
+/* ---------- تخطّي المقدمة / النهاية (الأوقات بيحددها الأدمن من الموقع) ---------- */
+var SKT = {key: '', d: null};
+function sktKey() {
+var id = '', ty = '';
+if (P.kind === 'site' && P.sp && P.sp.id && P.sp.type) { id = String(P.sp.id); ty = String(P.sp.type); }
+else if (P.kind === 'ep' && SE && SE.id) { id = String(SE.id); ty = 'iptv'; }
+return /^\d{1,12}$/.test(id) && /^[a-z]{2,6}$/.test(ty) ? ty + ':' + id : '';
+}
+function sktHide() { var e = $('plskip'); P.skOn = false; if (e && e.style.display !== 'none') e.style.display = 'none'; }
+function sktTick(t) {
+var key = (P.on && P.kind !== 'live') ? sktKey() : '';
+if (!key) { if (P.skOn) sktHide(); return; }
+if (SKT.key !== key) {
+SKT.key = key; SKT.d = null;
+api('/skip/' + encodeURIComponent(key), {}, function (err, st, d) { if (SKT.key === key) SKT.d = (!err && st === 200 && d) ? d : {}; });
+return;
+}
+var d = SKT.d; if (!d) return;
+var pos = t + (P.acc || 0), dur = P.dur || 0, txt = '';
+if (d.ie > d.is && pos >= d.is && pos < d.ie - 1) txt = '\u23ED \u062A\u062E\u0637\u0651\u064A \u0627\u0644\u0645\u0642\u062F\u0645\u0629';
+else if (d.out && dur && pos >= dur - d.out && dur - pos > 2) txt = nxHas() ? '\u23ED \u0627\u0644\u062D\u0644\u0642\u0629 \u0627\u0644\u062C\u0627\u064A\u0629' : '\u23ED \u062A\u062E\u0637\u0651\u064A \u0627\u0644\u0646\u0647\u0627\u064A\u0629';
+var e = $('plskip');
+if (!txt) { if (P.skOn) sktHide(); return; }
+P.skOn = true;
+if (e.textContent !== txt) e.textContent = txt;
+e.style.display = 'block';
+}
+function sktGo() {
+var d = SKT.d || {}, pos = P.pos, dur = P.dur || 0;
+if (d.ie > d.is && pos >= d.is && pos < d.ie) {
+var t = d.ie;
+try { if (P.av) webapis.avplay.seekTo(Math.floor(t * 1000), function () {}, function () {}); else $('vid').currentTime = t; } catch (e) {}
+P.pos = t; sktHide(); return;
+}
+if (d.out && dur && pos >= dur - d.out) {
+if (nxHas()) { sktHide(); return nxNow(); }
+var t2 = Math.max(0, dur - 1);
+try { if (P.av) webapis.avplay.seekTo(Math.floor(t2 * 1000), function () {}, function () {}); else $('vid').currentTime = t2; } catch (e) {}
+P.pos = t2; sktHide();
+}
 }
 function saveP(done) {
 if (P.kind === 'site') return sdProgress(done);
@@ -2359,7 +2403,7 @@ plmsg('تعذّر تشغيل المحتوى' + (P.errText ? '\n(' + P.errText.sl
 }
 function stopPlay() {
 if (!P.on) return;
-saveP(false); if (P.kind === 'site') sdFlush(); ivsFlush(); P.on = false; P.cf = -1; P.sid++; clearTimeout(P.ovT); clearTimeout(P.seekT); TM = null; MN = null; nxHide(); syClose(); $('plmenu').style.display = 'none'; subShow('');
+saveP(false); if (P.kind === 'site') sdFlush(); ivsFlush(); P.on = false; P.cf = -1; P.sid++; clearTimeout(P.ovT); clearTimeout(P.seekT); TM = null; MN = null; nxHide(); sktHide(); syClose(); $('plmenu').style.display = 'none'; subShow('');
 engineStop(); plmsg(''); buf(false); $('plbar').className = ''; $('plnum').style.display = 'none';
 D.documentElement.className = '';
 if (P.kind === 'site') sxAfterPlay();
@@ -2998,6 +3042,7 @@ if (k === 10009 || k === 8 || k === 27 || k === 413) { stopPlay(); return true; 
 if (P.err && P.kind === 'site' && (k === 38 || k === 404)) { mnNextVer(false); return true; }
 if (P.err && k === 13) { P.err = false; P.vf = 0; P.noav = false; if (P.u0) { P.url = P.u0; P.u0 = ''; } plmsg(''); buf(true); engineStart(P.pos); return true; }
 if ((k === 427 || k === 405) && nxHas()) { nxNow(); return true; }
+if (k === 13 && P.skOn && !P.paused) { sktGo(); return true; }
 if (k === 13 && P.nxOn && !P.paused) { nxNow(); return true; }
 if (k === 13) { if (P.kind === 'live') { ovPaint(); ovShow(); epg(); } else pauseToggle(); return true; }
 if (k === 415) { pauseToggle(false); return true; }
@@ -9106,6 +9151,7 @@ function ivWebPlay(url, title, o) {
     const sv = ended => { const d = isFinite(v.duration) ? v.duration : 0; if (ended || v.currentTime > 1) ivSave(o.key, v.currentTime, d, ended, o.meta); };
     m._sv = () => sv(false);
     v.addEventListener('timeupdate', () => { const n = Date.now(); if (n - ls > 8000) { ls = n; sv(false); } });
+    if (/^\d{1,12}$/.test(String(o.sid == null ? '' : o.sid))) v.addEventListener('timeupdate', () => { try { skipTick(v, 'iptv:' + o.sid, o); } catch (e) {} });
     v.addEventListener('pause', () => sv(false));
     v.addEventListener('ended', () => {
       sv(true);
@@ -13260,6 +13306,7 @@ function attachPlayer() {
     usageTick(v.currentTime);
     if (now - lastSave > 10000) { lastSave = now; saveProgress(v); }
     checkNext(v);
+    try { skipTick(v); } catch (e) {}
   });
   v.addEventListener('pause', () => saveProgress(v));
   v.addEventListener('ended', () => { saveProgress(v, true); onEnded(); });
@@ -13398,6 +13445,85 @@ async function nextSameSource(prev, s, e) {
   const base = Object.assign(baseOf(prev), {s: s, e: e, fid: null, fname: '', ref: ''});
   const d = await startPlay({hash: prev.vh, name: prev.fname || prev.title, slow: true, s: s, e: e, _nx: 1}, 'watch', base);
   return !!d || pullId !== LAST_PULL;     // true = اشتغلت (أو اتلغت)، false = كمّل بالبحث العادي
+}
+
+// ================= تخطّي المقدمة / النهاية (الأدمن بيحدد الأوقات لكل مسلسل) =================
+const SK = {key: '', d: null};
+function skKey() { return PLAY && PLAY.tmdb ? String(PLAY.type || 'tv') + ':' + PLAY.tmdb : ''; }
+async function skLoad(key) {
+  SK.key = key; SK.d = null;
+  try { const {d} = await api('/skip/' + encodeURIComponent(key)); if (SK.key === key) SK.d = d || {}; }
+  catch (e) { if (SK.key === key) SK.d = {}; }
+}
+function skUi(v) {
+  const box = v && v.parentElement;
+  if (!box) return null;
+  try { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; } catch (e) {}
+  let el = box.querySelector('.skw');
+  if (el) return el;
+  if (!document.getElementById('skxCss')) {
+    const st = document.createElement('style'); st.id = 'skxCss';
+    st.textContent = '.skw{position:absolute;inset:0;z-index:30;pointer-events:none;direction:rtl}.skx{position:absolute;z-index:30;pointer-events:auto;font-family:inherit}' +
+      '.skx-b{right:14px;bottom:86px;display:none;padding:10px 18px;border:2px solid #fff;border-radius:10px;background:#000c;color:#fff;font-size:15px;font-weight:700}' +
+      '.skx-b:focus,.skx-b:active{background:#fff;color:#000}' +
+      '.skx-m{left:10px;top:60px;width:38px;height:38px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px}' +
+      '.skx-p{left:10px;top:104px;display:none;min-width:210px;padding:10px;border-radius:12px;background:#111e;color:#fff;font-size:13px}' +
+      '.skx-p button{display:block;width:100%;margin:5px 0;padding:9px;border:0;border-radius:8px;background:#2a2a2a;color:#fff;font-size:13px}' +
+      '.skx-p small{display:block;color:#aaa;margin-top:4px;line-height:1.7}';
+    document.head.appendChild(st);
+  }
+  el = document.createElement('div'); el.className = 'skw';
+  el.innerHTML = '<button class="skx skx-b" type="button"></button>' +
+    (ROLE === 'admin' ? '<button class="skx skx-m" type="button" aria-label="ضبط التخطّي">⏱</button>' +
+      '<div class="skx skx-p"><button data-k="is">📍 بداية المقدمة هنا</button><button data-k="ie">🏁 نهاية المقدمة هنا</button>' +
+      '<button data-k="out">🎬 بداية النهاية (التتر) هنا</button><button data-k="clr">🗑 مسح الأوقات</button><small></small></div>' : '');
+  box.appendChild(el);
+  const btn = el.querySelector('.skx-b');
+  btn.onclick = () => skGo(v);
+  const m = el.querySelector('.skx-m'), p = el.querySelector('.skx-p');
+  if (m) {
+    m.onclick = () => { p.style.display = p.style.display === 'block' ? 'none' : 'block'; skInfo(el); };
+    p.querySelectorAll('button').forEach(x => x.onclick = () => skMark(v, x.dataset.k, el));
+  }
+  return el;
+}
+function skInfo(el) {
+  const s = el.querySelector('.skx-p small'), d = SK.d || {};
+  if (s) s.textContent = 'مقدمة: ' + (d.is || 0) + ' → ' + (d.ie || 0) + ' ث · نهاية: آخر ' + (d.out || 0) + ' ث';
+}
+async function skMark(v, k, el) {
+  const key = skKey(); if (!key) return;
+  const d = Object.assign({is: 0, ie: 0, out: 0}, SK.d || {});
+  const t = Math.round(v.currentTime * 10) / 10;
+  if (k === 'is') d.is = t;
+  else if (k === 'ie') d.ie = t;
+  else if (k === 'out') { if (!isFinite(v.duration)) return alert('المدة مجهولة (بث مباشر)، مش هينفع تحدد النهاية'); d.out = Math.max(1, Math.round(v.duration - t)); }
+  else { d.is = d.ie = d.out = 0; }
+  const {d: r} = await api('/skip', {method: 'POST', body: JSON.stringify(Object.assign({key}, d))});
+  if (r && r.ok) { SK.d = {is: r.is, ie: r.ie, out: r.out}; } else alert((r && r.error) || 'ما اتحفظش');
+  skInfo(el);
+}
+function skGo(v) {
+  const d = SK.d || {}, t = v.currentTime, dur = isFinite(v.duration) ? v.duration : 0;
+  if (d.ie > d.is && t >= d.is && t < d.ie) { v.currentTime = d.ie; return; }
+  if (d.out && dur && t >= dur - d.out) {
+    const iv = v._skIv;
+    if (iv) { if (iv.next != null && typeof ivPlayEp === 'function') return ivPlayEp(iv.next); }
+    else if (typeof nextTarget === 'function' && nextTarget()) return playNext();
+    v.currentTime = Math.max(0, dur - 0.3);
+  }
+}
+function skipTick(v, kk, iv) {
+  v._skIv = iv || null;
+  const key = kk || skKey(); if (!key) return;
+  if (SK.key !== key) { skLoad(key); return; }
+  const el = skUi(v); if (!el) return;
+  const btn = el.querySelector('.skx-b'), d = SK.d || {}, t = v.currentTime, dur = isFinite(v.duration) ? v.duration : 0;
+  let txt = '';
+  if (d.ie > d.is && t >= d.is && t < d.ie - 1) txt = '⏭ تخطّي المقدمة';
+  else if (d.out && dur && t >= dur - d.out && dur - t > 2) txt = (iv ? iv.next != null : (typeof nextTarget === 'function' && nextTarget())) ? '⏭ الحلقة الجاية' : '⏭ تخطّي النهاية';
+  btn.style.display = txt ? 'block' : 'none';
+  if (txt) btn.textContent = txt;
 }
 async function playNext() {
   window.PCH_SKIP = Date.now();
