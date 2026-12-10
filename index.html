@@ -4902,6 +4902,8 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v106: إصلاح شيت «سيرفرات التحميل» اللي كان مش بيشتغل (تعارض اسم DLS مع كود تاني)، وإصلاحات صغيرة
+  v105: رابط «نسيت كلمة السر؟» ظاهر في شاشة يوزر وباسورد
   v104: «نسيت كلمة السر» في خطوة الكود (حقل كلمة جديدة اختياري)، والأسماء الجديدة حروف إنجليزي وأرقام بس
   v103: تغيير تجريبي لرقم النسخة (page v103) عشان نتأكد إن التعديل اتطبق
   v102: صفحة مصادر جديدة بملء الشاشة (زي Nuvio): تبويب لكل إضافة جنب بعض + نتايج كل إضافة تحت اسمها، وأي «تغيير نسخة» بيفتحها بدل ما ينزل تحت، والحلقات اللي بعد كده بتاخد نفس المصدر اللي اخترته أول مرة
@@ -6038,7 +6040,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=104;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=106;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -6069,7 +6071,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <div class="pw"><input id="password" type="password" class="login-input" placeholder="كلمة المرور" autocomplete="current-password"><button type="button" class="eye" onclick="eye('password',this)">👁</button></div>
 <label style="display:block;margin-bottom:12px;color:var(--mut);font-size:14px"><input type="checkbox" id="remember"> تذكرني على الجهاز ده</label>
 <button class="login-btn" id="lgBtn" onclick="checkLogin()">دخول</button>
-<div class="llinks"><a id="lkUp" onclick="lTab('up')">إنشاء حساب جديد</a></div>
+<div class="llinks"><a id="lkUp" onclick="lTab('up')">إنشاء حساب جديد</a> · <a id="lkForgot" onclick="forgotPw()">نسيت كلمة السر؟</a></div>
 </div>
 
 <div id="lpUp" style="display:none">
@@ -7440,6 +7442,12 @@ async function checkLogin() {
 const LG = {email: '', cfg: {reg: true, mail: false}, tm: 0};
 const EML = /^[^@\s]{1,64}@[^@\s]+\.[^@\s.]{2,24}$/;
 function lShow(id) { ['lpMail', 'lpIn', 'lpUp'].forEach(x => { $(x).style.display = x === id ? '' : 'none'; }); lErr(''); }
+function forgotPw() {
+  lTab('mail');
+  lErr('');
+  const h = document.querySelector('#lmA .lhint');
+  if (h) h.textContent = 'نسيت كلمة السر؟ اكتب إيميل حسابك وهنبعتلك كود، وبعدها هتقدر تكتب كلمة سر جديدة.';
+}
 function lTab(t) {
   if (t === 'mail' && !LG.cfg.mail) t = 'in';
   $('ltMail').classList.toggle('on', t === 'mail'); $('ltIn').classList.toggle('on', t !== 'mail');
@@ -7456,6 +7464,7 @@ async function lInit() {
   } catch (e) { return; }
   $('ltabs').style.display = LG.cfg.mail ? '' : 'none';
   $('lkUp').style.display = LG.cfg.reg ? '' : 'none';
+  if ($('lkForgot')) $('lkForgot').style.display = LG.cfg.mail ? '' : 'none';
   if (!LG.cfg.mail && $('lpMail').style.display !== 'none') lTab('in');
 }
 async function rgSubmit() {
@@ -21245,12 +21254,12 @@ function dlsRows() {
 function dlsDraw() {
   const m = document.getElementById('dlsheet'); if (!m || !cur) return;
   const box = m.querySelector('.dls-box'), top = box.scrollTop;
-  const ep = DLS.s != null ? 'S' + p2(DLS.s) + 'E' + p2(DLS.e || 1) : '';
+  const ep = DLSH.s != null ? 'S' + p2(DLSH.s) + 'E' + p2(DLSH.e || 1) : '';
   const loading = (SRC.secs || []).some(sec => sec.st === 'load');
   const rows = dlsRows();
   let h = '<button class="dls-grip" onclick="dlsClose()" aria-label="إغلاق"></button><div class="dls-h">سيرفرات التحميل</div>' +
     '<div class="dls-s">' + esc((cur.title || cur.name || '') + (ep ? ' · ' + ep : '')) + '</div>';
-  if (DLS.lib) h += '<div class="dls-row" onclick="dlsLib()"><button class="dls-go" aria-label="تحميل">' + IC('dl') + '</button>' +
+  if (DLSH.lib) h += '<div class="dls-row" onclick="dlsLib()"><button class="dls-go" aria-label="تحميل">' + IC('dl') + '</button>' +
     '<div class="dls-i"><div class="dls-n">📚 مكتبتي</div><div class="dls-m"><span class="dls-c ok">⚡ فوري</span></div></div><div class="dls-q">أصلي</div></div>';
   rows.forEach(r => {
     const v = r.v, q = qOf(v), ql = q !== 'أخرى' ? q : (v.q || 'HD');
@@ -21264,24 +21273,24 @@ function dlsDraw() {
       '</div></div><div class="dls-q">' + esc(ql) + '</div></div>';
   });
   if (loading) h += '<div class="dls-st"><i></i>جارٍ جلب السيرفرات من الإضافات...</div>';
-  else if (!rows.length && !DLS.lib) h += '<div class="dls-st">مفيش سيرفرات تحميل متاحة للحلقة دي دلوقتي</div>';
+  else if (!rows.length && !DLSH.lib) h += '<div class="dls-st">مفيش سيرفرات تحميل متاحة للحلقة دي دلوقتي</div>';
   h += '<button class="dls-ft" onclick="dlsAuto()">⚡ أنسب نسخة تلقائي</button>';
   box.innerHTML = h; box.scrollTop = top;
 }
-const DLS = {s: null, e: null, lib: false};
+const DLSH = {s: null, e: null, lib: false};
 function dlsClose() { const m = document.getElementById('dlsheet'); if (m) m.remove(); SRC.seq++; document.body.style.overflow = ''; }
 function dlsPick(si, ii) { const m = document.getElementById('dlsheet'); if (m) m.remove(); srcPlay(si, ii, 1); }
-function dlsAuto() { const s = DLS.s, e = DLS.e; dlsClose(); quickDownloadOld(s, e); }
-function dlsLib() { const s = DLS.s, e = DLS.e; dlsClose(); quickDownloadOld(s, e); }
+function dlsAuto() { const s = DLSH.s, e = DLSH.e; dlsClose(); quickDownloadOld(s, e); }
+function dlsLib() { const s = DLSH.s, e = DLSH.e; dlsClose(); quickDownloadOld(s, e); }
 async function dlsOpen(s, e) {
   if (noDl()) return;
   if (!cur || (!cur.imdb && !cur.id)) return alert('العمل ده مالوش بيانات كافية للتحميل');
   const old = document.getElementById('dlsheet'); if (old) old.remove();
-  DLS.s = s == null ? null : s; DLS.e = DLS.s == null ? null : (e || 1);
-  SRC.s = DLS.s; SRC.e = DLS.e; SRC.tab = ''; SRC.secs = [];
-  want = DLS.s != null ? {s: DLS.s, e: DLS.e} : null;
+  DLSH.s = s == null ? null : s; DLSH.e = DLSH.s == null ? null : (e || 1);
+  SRC.s = DLSH.s; SRC.e = DLSH.e; SRC.tab = ''; SRC.secs = [];
+  want = DLSH.s != null ? {s: DLSH.s, e: DLSH.e} : null;
   VER.s = SRC.s; VER.e = SRC.e;
-  try { DLS.lib = !!libFor(cur, DLS.s, DLS.e); } catch (x) { DLS.lib = false; }
+  try { DLSH.lib = !!libFor(cur, DLSH.s, DLSH.e); } catch (x) { DLSH.lib = false; }
   const m = document.createElement('div'); m.id = 'dlsheet';
   m.innerHTML = '<div class="dls-bg" onclick="dlsClose()"></div><div class="dls-box"></div>';
   document.body.appendChild(m);
