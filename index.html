@@ -4902,6 +4902,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v107: تكملة المشاهدة: لما الرابط ينتهي بيرجّع لنفس النسخة (بالـref أو الهاش) من غير ما يبدّلها، وبيظهر سبب الفشل لو النسخة مش شغالة
   v106: إصلاح شيت «سيرفرات التحميل» اللي كان مش بيشتغل (تعارض اسم DLS مع كود تاني)، وإصلاحات صغيرة
   v105: رابط «نسيت كلمة السر؟» ظاهر في شاشة يوزر وباسورد
   v104: «نسيت كلمة السر» في خطوة الكود (حقل كلمة جديدة اختياري)، والأسماء الجديدة حروف إنجليزي وأرقام بس
@@ -6040,7 +6041,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=106;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=107;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -16676,8 +16677,10 @@ async function startPlay(spec, mode, baseOver) {
             VER.key = '';
             const list = await fetchVersions(VER.s, VER.e);
             const nm = String(spec.name || '').toLowerCase();
-            const v = list.find(x => x.instant && String(x.title || '').toLowerCase() === nm) ||
-                      list.find(x => x.instant && !FAILED.has(x.hash || x.ref));
+            // بنرجّع لنفس النسخة بالظبط (بالـref أو الهاش أو الاسم)، ومن غير ما نبدّلها بنسخة تانية
+            const same = x => (spec.ref && x.ref === spec.ref) || (spec.hash && x.hash === spec.hash) ||
+                              (nm && String(x.title || '').toLowerCase() === nm);
+            const v = list.find(x => same(x) && x.instant) || list.find(same);
             if (v && my === pullId) return startPlay(Object.assign({}, specOf(v), {_rec: 1}), mode, baseOver);
           }
         } catch (x) {}
@@ -18077,7 +18080,7 @@ async function altVersion(info, failedKey) {
 async function resumeFallback(it) {
   // مفيش تبديل تلقائي للنسخة: النسخة اللي اخترتها هي اللي بتكمّل، أو أنت اللي تقرر
   const k = esc(it.key);
-  $('results').innerHTML = warn('النسخة اللي كنت بتشاهدها مش شغالة دلوقتي. مش هغيّرها من نفسي.') +
+  $('results').innerHTML = warn('النسخة اللي كنت بتشاهدها مش شغالة دلوقتي' + (LAST_ERR ? ' (' + esc(String(LAST_ERR).slice(0, 160)) + ')' : '') + '. مش هغيّرها من نفسي.') +
     '<button class="search-btn" style="margin-top:8px" data-k="' + k + '" onclick="playItem(this.dataset.k)">↻ حاول تاني بنفس النسخة</button>' +
     '<button class="search-btn" style="margin-top:8px;background:#444" data-k="' + k + '" onclick="resumeAlt(this.dataset.k)">🔁 جرّب نسخة تانية (من نفس المكان)</button>';
   return null;
