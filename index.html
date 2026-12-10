@@ -16894,6 +16894,18 @@ function srcCacheSet(k, items) {
     try { (JSON.parse(localStorage.getItem('srcc:idx') || '[]') || []).forEach(k2 => localStorage.removeItem(k2)); localStorage.removeItem('srcc:idx'); } catch (y) {}
   }
 }
+// ترتيب نتايج الإضافة: الجودة اللي اخترتها الأول (720 مثلاً)، والباكات الضخمة (مجموعات أفلام) بتتخفّى
+const srcIsPack = v => {
+  const sz = (v.size || 0) / 1073741824, t = String(v.title || '');
+  if (SRC.s == null) return /\b(pack|collection|complete|saga|trilogy|anthology|box\s?set|filmography)\b|مجموعة|باك|كوليكشن/i.test(t) || sz > 80;
+  return sz > 40;
+};
+function srcPrep(items) {
+  const ord = (a, b) => (qPrefRank(a) - qPrefRank(b)) || (qSizePen(a) - qSizePen(b)) ||
+    ((b.instant ? 1 : 0) - (a.instant ? 1 : 0)) || (qSizeAsc(a) - qSizeAsc(b)) || ((b.size || 0) - (a.size || 0));
+  const good = items.filter(v => !srcIsPack(v)), packs = items.filter(srcIsPack);
+  return good.length ? {items: good.sort(ord), hp: packs.length} : {items: packs.sort(ord), hp: 0};
+}
 const srcSig = items => (items || []).map(v => (v.hash || v.ref || v.title || '') + '|' + (v.instant ? 1 : 0)).join('~');
 async function srcLoad(my) {
   try { if (!ABIND_OK || Date.now() - ABIND_T > 10000) await abindLoad(); } catch (x) {}   // بنحدّث ترتيب الإضافات كل مرة
@@ -16906,7 +16918,7 @@ async function srcLoad(my) {
   // اللي اتحمّل قبل كده يظهر فورًا، والتحديث بيشتغل في الخلفية
   SRC.secs.forEach(sec => {
     const c = srcCacheGet(srcCK(sec.k));
-    if (c && c.items.length) { sec.items = c.items; sec.st = 'ok'; sec.cached = c.t; sec.rv = 1; }
+    if (c && c.items.length) { const pp = srcPrep(c.items); sec.items = pp.items; sec.hp = pp.hp; sec.st = 'ok'; sec.cached = c.t; sec.rv = 1; }
   });
   srcDraw();
   SRC.secs.forEach(sec => {
@@ -16924,7 +16936,7 @@ async function srcLoad(my) {
           items = ((rr.d && rr.d.results) || []).map(x => Object.assign({}, x, {instant: !!(x.ref || x.cached)}));
           if (!items.length) sec.err = (rr.d && rr.d.error) || '';
         }
-        items.sort((a, b) => (b.instant ? 1 : 0) - (a.instant ? 1 : 0) || (b.size || 0) - (a.size || 0));
+        if (items.length) { const pp = srcPrep(items); items = pp.items; sec.hp = pp.hp; }
         if (items.length) { sec.items = items; sec.err = ''; srcCacheSet(srcCK(sec.k), items); }
         else if (!sec.cached) sec.items = [];          // ولو الرد فاضي وعندنا نسخة محفوظة، بنسيبها (الإضافة ممكن تكون بطيئة وقتها)
         sec.st = 'ok';
@@ -16970,7 +16982,7 @@ function srcDraw() {
   h += '<div class="srcbody">';
   shown.filter(sec => !SRC.tab || sec.k === SRC.tab).forEach(sec => {
     const si = SRC.secs.indexOf(sec);
-    h += '<div class="srcsec"><div class="srcsh">' + esc(sec.name) + (sec.st === 'ok' && sec.items.length ? ' <em>' + sec.items.length + '</em>' : '') + (sec.st === 'load' ? '<span>جارٍ الجلب...</span>' : (sec.rv ? '<span>⟳ بيتحدّث...</span>' : '')) + '</div>';
+    h += '<div class="srcsec"><div class="srcsh">' + esc(sec.name) + (sec.st === 'ok' && sec.items.length ? ' <em>' + sec.items.length + '</em>' : '') + (sec.st === 'load' ? '<span>جارٍ الجلب...</span>' : (sec.rv ? '<span>⟳ بيتحدّث...</span>' : (sec.hp ? '<span>🙈 مخفي ' + sec.hp + ' باك</span>' : ''))) + '</div>';
     if (sec.st === 'err') h += '<div class="sc err"><b>' + esc(sec.name) + ' · خطأ</b><span>' + esc(sec.err || 'فشل') + '</span></div>';
     else if (sec.st === 'ok' && !sec.items.length) h += '<div class="sc empty">مفيش نتايج' + (sec.err ? ' · ' + esc(sec.err) : '') + '</div>';
     sec.items.forEach((v, ii) => {
