@@ -4902,6 +4902,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v109: المصادر بتتحفظ على الجهاز وتظهر فورًا (والتحديث في الخلفية)، وبيظهر أسامي الإضافات اللي مفيهاش نتايج
   v108: تنسيق جديد لصفحة المصادر (كروت بشارة الجودة وشارات صغيرة)، Aradeb أول مصدر، واستكمال المشاهدة بقى مش بيعتمد على ذاكرة السيرفر
   v107: تكملة المشاهدة: لما الرابط ينتهي بيرجّع لنفس النسخة (بالـref أو الهاش) من غير ما يبدّلها، وبيظهر سبب الفشل لو النسخة مش شغالة
   v106: إصلاح شيت «سيرفرات التحميل» اللي كان مش بيشتغل (تعارض اسم DLS مع كود تاني)، وإصلاحات صغيرة
@@ -6024,6 +6025,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 .sc .scb .go{flex:1;background:#22c55e;color:#04210f}.sc .scb .dl{flex:0 0 54px;background:#2a2a2a;color:#fff}
 .sc.err{display:block;color:#fca5a5;cursor:default;border-inline-start-color:#ef4444}.sc.err span{display:block;margin-top:6px}.sc.empty{display:block;color:#9ca3af;cursor:default;border-inline-start-color:#333}
 .srcman{width:100%;margin-top:10px}
+.srchid{color:#6b7280;font-size:13px;text-align:center;margin:14px 0 4px;line-height:1.7}
 .adc{background:#1c1c1c;border-radius:22px;padding:16px;margin:12px 0;direction:rtl}
 .adc.off{opacity:.62}
 .adh{display:flex;align-items:center;gap:12px}
@@ -6052,7 +6054,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=108;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=109;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -16873,6 +16875,25 @@ function srcPage(s, e, tab) {
 }
 function srcClose() { const m = $('srcp'); if (m) m.style.display = 'none'; SRC.seq++; document.body.style.overflow = ''; }
 function srcTab(k) { SRC.tab = k; srcDraw(); const m = $('srcp'); if (m) m.scrollTop = 0; }
+// كاش المصادر على الجهاز: أول مرة بتتحمّل، بعد كده بتظهر فورًا من الجهاز وبتتحدّث في الخلفية (الجديد بيظهر مكانه)
+const SRC_TTL = 7 * 86400000;
+const srcCK = aid => 'srcc:' + (cur ? cur.type + ':' + cur.id : '') + ':' + (SRC.s == null ? '' : SRC.s + 'x' + (SRC.e || 1)) + ':' + aid;
+function srcCacheGet(k) {
+  try { const o = JSON.parse(localStorage.getItem(k) || 'null'); return o && o.items && Date.now() - o.t < SRC_TTL ? o : null; } catch (x) { return null; }
+}
+function srcCacheSet(k, items) {
+  const val = JSON.stringify({t: Date.now(), items: items.slice(0, 30)});
+  try {
+    localStorage.setItem(k, val);
+    let idx = []; try { idx = JSON.parse(localStorage.getItem('srcc:idx') || '[]'); } catch (x) {}
+    idx = idx.filter(x => x !== k); idx.push(k);
+    while (idx.length > 60) { try { localStorage.removeItem(idx.shift()); } catch (x) {} }
+    localStorage.setItem('srcc:idx', JSON.stringify(idx));
+  } catch (x) {
+    try { (JSON.parse(localStorage.getItem('srcc:idx') || '[]') || []).forEach(k2 => localStorage.removeItem(k2)); localStorage.removeItem('srcc:idx'); } catch (y) {}
+  }
+}
+const srcSig = items => (items || []).map(v => (v.hash || v.ref || v.title || '') + '|' + (v.instant ? 1 : 0)).join('~');
 async function srcLoad(my) {
   try { if (!ABIND_OK) await abindLoad(); } catch (x) {}
   if (my !== SRC.seq) return;
@@ -16885,24 +16906,36 @@ async function srcLoad(my) {
     const pri = sec => sec.k === '_tor' ? 3 : (pa && sec.k === pa ? 0 : (/aradeb|اراديب|أراديب/i.test(sec.name) ? 1 : 2));
     SRC.secs = SRC.secs.map((x, i) => [x, i]).sort((a, b) => pri(a[0]) - pri(b[0]) || a[1] - b[1]).map(x => x[0]);
   }
+  // اللي اتحمّل قبل كده يظهر فورًا، والتحديث بيشتغل في الخلفية
+  SRC.secs.forEach(sec => {
+    const c = srcCacheGet(srcCK(sec.k));
+    if (c && c.items.length) { sec.items = c.items; sec.st = 'ok'; sec.cached = c.t; sec.rv = 1; }
+  });
   srcDraw();
   SRC.secs.forEach(sec => {
     (async () => {
+      let items = [];
       try {
         if (sec.k === '_tor') {
           const list = await fetchVersions(SRC.s, SRC.e);
           const seen = new Set();
           SRC.secs.forEach(o => (o.items || []).forEach(v => v.hash && seen.add(String(v.hash).toLowerCase())));
-          sec.items = (list || []).filter(v => !v._ar && !(v.hash && seen.has(String(v.hash).toLowerCase())));
+          items = (list || []).filter(v => !v._ar && !(v.hash && seen.has(String(v.hash).toLowerCase())));
         } else {
           const rr = await api(q + '&aid=' + encodeURIComponent(sec.k));
           if (!rr.r.ok) throw new Error((rr.d && rr.d.error) || 'الإضافة مش بترد');
-          sec.items = ((rr.d && rr.d.results) || []).map(x => Object.assign({}, x, {instant: !!(x.ref || x.cached)}));
-          if (!sec.items.length) sec.err = (rr.d && rr.d.error) || '';
+          items = ((rr.d && rr.d.results) || []).map(x => Object.assign({}, x, {instant: !!(x.ref || x.cached)}));
+          if (!items.length) sec.err = (rr.d && rr.d.error) || '';
         }
-        sec.items.sort((a, b) => (b.instant ? 1 : 0) - (a.instant ? 1 : 0) || (b.size || 0) - (a.size || 0));
+        items.sort((a, b) => (b.instant ? 1 : 0) - (a.instant ? 1 : 0) || (b.size || 0) - (a.size || 0));
+        if (items.length) { sec.items = items; sec.err = ''; srcCacheSet(srcCK(sec.k), items); }
+        else if (!sec.cached) sec.items = [];          // ولو الرد فاضي وعندنا نسخة محفوظة، بنسيبها (الإضافة ممكن تكون بطيئة وقتها)
         sec.st = 'ok';
-      } catch (x) { sec.st = 'err'; sec.err = String((x && x.message) || x).slice(0, 120); }
+      } catch (x) {
+        if (sec.cached && sec.items.length) sec.st = 'ok';   // فشل التحديث: النسخة المحفوظة تفضل ظاهرة
+        else { sec.st = 'err'; sec.err = String((x && x.message) || x).slice(0, 120); }
+      }
+      sec.rv = 0;
       if (my === SRC.seq) srcDraw();
     })();
   });
@@ -16940,7 +16973,7 @@ function srcDraw() {
   h += '<div class="srcbody">';
   shown.filter(sec => !SRC.tab || sec.k === SRC.tab).forEach(sec => {
     const si = SRC.secs.indexOf(sec);
-    h += '<div class="srcsec"><div class="srcsh">' + esc(sec.name) + (sec.st === 'ok' && sec.items.length ? ' <em>' + sec.items.length + '</em>' : '') + (sec.st === 'load' ? '<span>جارٍ الجلب...</span>' : '') + '</div>';
+    h += '<div class="srcsec"><div class="srcsh">' + esc(sec.name) + (sec.st === 'ok' && sec.items.length ? ' <em>' + sec.items.length + '</em>' : '') + (sec.st === 'load' ? '<span>جارٍ الجلب...</span>' : (sec.rv ? '<span>⟳ بيتحدّث...</span>' : '')) + '</div>';
     if (sec.st === 'err') h += '<div class="sc err"><b>' + esc(sec.name) + ' · خطأ</b><span>' + esc(sec.err || 'فشل') + '</span></div>';
     else if (sec.st === 'ok' && !sec.items.length) h += '<div class="sc empty">مفيش نتايج' + (sec.err ? ' · ' + esc(sec.err) : '') + '</div>';
     sec.items.forEach((v, ii) => {
@@ -16949,6 +16982,8 @@ function srcDraw() {
     });
     h += '</div>';
   });
+  { const hid = SRC.secs.filter(sec => sec.st === 'ok' && !sec.items.length && sec.k !== '_tor');
+    if (hid.length) h += '<div class="srchid">إضافات مفيهاش نتايج للحلقة دي: ' + hid.map(x => esc(x.name)).join('، ') + '</div>'; }
   h += '<button class="fc srcman" onclick="srcClose();goManual(SRC.s,SRC.e)">🔍 بحث يدوي في التورنت بالاسم</button>' +
     '<button class="fc srcman" onclick="togglePickMode();srcClose()">⚡ تشغيل تلقائي بدل قايمة المصادر</button></div>';
   m.innerHTML = h;
