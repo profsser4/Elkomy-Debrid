@@ -20620,7 +20620,18 @@ async function ruLoadLinks() {
       '<div style="margin-top:6px;max-height:220px;overflow:auto">' + fs.map((f, fi) => f.ok
         ? '<div style="padding:3px 0;display:flex;gap:8px;align-items:center;justify-content:space-between"><span style="direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.name) + '</span><span style="white-space:nowrap"><a href="' + esc(f.link) + '" target="_blank" rel="noopener" style="color:#5eead4">فتح</a> · <a href="#" style="color:#5eead4" onclick="ruCopy(\'' + esc(f.link) + '\');return false">نسخ</a>' + ((f.alts || []).length ? ' · <span title="روابط تانية مدعومة في الدابريد" style="color:#86efac">🔗' + f.alts.length + '</span>' : '') + ' · <a href="#" style="color:#fbbf24" title="الصق رابط مرايا MultiUp لهذا الملف" onclick="ruMirrorOne(' + fi + ');return false">🔗 مرايا</a></span></div>'
         : '<div style="padding:3px 0;color:#fca5a5">❌ ' + esc(f.name) + ' — ' + esc(f.err || 'فشل') + '</div>').join('') + '</div>';
-    if ((d.pending || d.queued) && RU.polls++ < (d.prog ? 600 : 40)) setTimeout(ruLoadLinks, d.prog ? 5000 : 15000);
+    if ((d.live || []).length) {
+      const fmt = s => s >= 3600 ? Math.floor(s / 3600) + 'س ' + Math.floor(s % 3600 / 60) + 'د' : s >= 60 ? Math.floor(s / 60) + 'د ' + (s % 60) + 'ث' : s + 'ث';
+      const gb = m => m >= 1024 ? (m / 1024).toFixed(2) + ' GB' : m + ' MB';
+      box.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #0f766e">' + d.live.map(x => {
+        const bar = x.pct != null ? '<div style="height:7px;border-radius:4px;background:#0003;margin:4px 0;overflow:hidden"><i style="display:block;height:100%;width:' + x.pct + '%;background:#22c55e"></i></div>' : '';
+        const size = x.size_mb ? (x.pct != null ? gb(x.done_mb) + ' / ' + gb(x.size_mb) + ' · فاضل ' + gb(x.left_mb) : 'الحجم ' + gb(x.size_mb)) : (x.pct != null ? gb(x.done_mb) : 'الحجم لسه مش معروف');
+        return '<div style="padding:4px 0;line-height:1.8"><div style="direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📤 ' + esc(x.name || '...') + '</div>' + bar +
+          '<div style="font-size:12px;color:#d4d4d4">' + esc(x.host || '') + ' · ' + esc(x.state || '') + (x.pct != null ? ' · ' + x.pct + '%' : '') + ' · ⏱ بقاله ' + fmt(x.age) +
+          (x.hosts ? ' · المواقع ' + x.hosts[0] + '/' + x.hosts[1] : '') + '<br>📦 ' + size + (x.err ? ' · ⚠️ ' + esc(x.err) : '') + '</div></div>';
+      }).join('') + '</div>');
+    }
+    if ((d.pending || d.queued) && RU.polls++ < (d.prog ? 600 : 120)) setTimeout(ruLoadLinks, (d.prog || (d.live || []).length) ? 5000 : 15000);
   } catch (e) {}
 }
 async function ruMirrorsCall(extra) {
