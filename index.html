@@ -4949,6 +4949,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
+  v111: إضافة Stremio خاصة بالمشتركين: زرار «📺 إضافة Stremio» جوه «إعداداتي» بيجيب رابط شخصي يتثبّت في تطبيق Stremio (من bot_2.py)، وللأدمن: زرار «📺 روابط Stremio (تحكم)» في الأعضاء لعمل روابط بحد أجهزة ومدة وإيقاف، وزرار 📺 في كارت كل عضو لتحديد حد أجهزته
   v110: ترتيب المصادر بقى نفس ترتيب الإضافات (زي Stremio) من غير ترتيب تاني
   v109: المصادر بتتحفظ على الجهاز وتظهر فورًا (والتحديث في الخلفية)، وبيظهر أسامي الإضافات اللي مفيهاش نتايج
   v108: تنسيق جديد لصفحة المصادر (كروت بشارة الجودة وشارات صغيرة)، Aradeb أول مصدر، واستكمال المشاهدة بقى مش بيعتمد على ذاكرة السيرفر
@@ -6102,7 +6103,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=110;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=111;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -7629,6 +7630,7 @@ function openSettings() {
     chk('st4k', !!f.no4k, '🚫 استبعد نسخ 4K') +
     chk('stHevc', !!f.nohevc, '🚫 استبعد نسخ HEVC / x265 (بتهنّج على بعض الأجهزة)') +
     chk('stDub', dubFirst(), '🇪🇬 الدبلجة العربية ليها الأولوية') +
+    '<button style="' + BTN2 + ';border:1px solid #334155" onclick="openSA()">📺 إضافة Stremio الخاصة بيّا</button>' +
     '<p id="stErr" style="color:#ef4444;font-size:13px;margin:6px 0;display:none"></p>' +
     '<button id="stSave" style="' + BTN1 + '" onclick="saveSettings()">حفظ</button>' +
     '<button style="' + BTN2 + '" onclick="$(\'stBox\').remove()">إغلاق</button>');
@@ -7643,6 +7645,39 @@ async function saveSettings() {
   $('stBox').remove();
   toast('اتحفظت إعداداتك ✅');
   try { renderTorrents(); } catch (e) {}
+}
+// ---------- إضافة Stremio الخاصة (للمشتركين) ----------
+async function openSA() {
+  mkModal('saBox', '<h3 style="margin:0 0 6px">📺 إضافة Stremio</h3>' +
+    '<p style="color:#94a3b8;font-size:13px;line-height:1.8;margin:0 0 10px">ثبّت الرابط ده مرة واحدة في تطبيق Stremio، وأي فيلم أو مسلسل تفتحه هتلاقي تحته نسخ «TorFlix» جاهزة للتشغيل.</p>' +
+    '<p id="saMsg" style="color:#94a3b8;font-size:13px">جاري التحضير...</p><div id="saBody"></div>' +
+    '<button style="' + BTN2 + '" onclick="$(\'saBox\').remove()">إغلاق</button>');
+  try {
+    const {r, d} = await api('/myaddon/link');
+    if (!r.ok || !d.url) { $('saMsg').textContent = (d && d.error) || 'الإضافة مش متاحة لحسابك دلوقتي'; return; }
+    saShow(d);
+  } catch (e) { $('saMsg').textContent = 'مش قادر أوصل للسيرفر'; }
+}
+function saShow(d) {
+  const m = $('saMsg'); if (m) m.style.display = 'none';
+  const b = $('saBody'); if (!b) return;
+  b.innerHTML = '<input id="saUrl" readonly value="' + esc(d.url) + '" onclick="this.select()" style="width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:12px;direction:ltr;text-align:left">' +
+    '<button style="' + BTN1 + '" onclick="saCopy()">📋 انسخ الرابط</button>' +
+    '<a href="' + esc(d.stremio) + '" style="' + BTN1 + ';display:block;box-sizing:border-box;text-align:center;text-decoration:none;background:#a78bfa">▶️ افتحه في Stremio</a>' +
+    '<p style="color:#94a3b8;font-size:12px;line-height:1.8;margin:10px 0 0">لو الزرار ما فتحش Stremio: في التطبيق افتح «Addons» ثم «Add addon» والصق الرابط.<br>الرابط شخصي بحسابك، ماتبعتوش لحد. بيشتغل على ' + (d.max_devices || 3) + ' أجهزة تقريباً.</p>' +
+    '<button style="' + BTN2 + '" onclick="saReset()">🔄 غيّر الرابط (لو اتسرّب)</button>';
+}
+async function saCopy() {
+  const i = $('saUrl'); if (!i) return;
+  try { await navigator.clipboard.writeText(i.value); toast('اتنسخ ✅'); }
+  catch (e) { i.select(); try { document.execCommand('copy'); toast('اتنسخ ✅'); } catch (x) { toast('انسخه يدوي'); } }
+}
+async function saReset() {
+  if (!confirm('الرابط القديم هيقف فوراً وهتحتاج تثبّت الجديد في Stremio. متأكد؟')) return;
+  try {
+    const {r, d} = await api('/myaddon/reset', {method: 'POST', body: '{}'});
+    if (r.ok && d.url) { saShow(d); toast('اتغيّر الرابط ✅'); } else toast((d && d.error) || 'مقدرتش أغيّر الرابط');
+  } catch (e) { toast('مش قادر أوصل للسيرفر'); }
 }
 // ---------- رسايل العضو للأدمن ----------
 function msgListHtml(items) {
@@ -14825,6 +14860,105 @@ function pickProv(title, cur, firstLabel, firstVal) {
   const i = parseInt(m, 10);
   return list[i >= 0 && i < list.length ? i : 0][0];
 }
+// ---------- تحكم الأدمن في روابط Stremio ----------
+let SAA = {links: [], members: [], default_max: 3};
+async function saAdmin() {
+  mkModal('saaBox', '<h3 style="margin:0 0 6px">📺 روابط Stremio</h3><div id="saaBody"><p style="color:#94a3b8;font-size:13px">جاري التحميل...</p></div><button style="' + BTN2 + '" onclick="$(\'saaBox\').remove()">إغلاق</button>');
+  await saaLoad();
+}
+async function saaLoad() {
+  try { const {r, d} = await api('/saadmin/links'); if (!r.ok) throw 0; SAA = d; saaRender(); }
+  catch (e) { const b = $('saaBody'); if (b) b.innerHTML = '<p style="color:#ef4444;font-size:13px">مقدرتش أحمّل الروابط</p>'; }
+}
+function saaLimTxt(m, def) { return m < 0 ? 'بلا حد' : (m === 0 ? 'الافتراضي ' + def : String(m)); }
+function saaCard(L) {
+  const exp = L.until ? (L.until * 1000 < Date.now() ? '<span style="color:#ef4444">انتهى</span>' : 'ينتهي ' + new Date(L.until * 1000).toISOString().slice(0, 10)) : 'دائم';
+  const st = L.off ? '<span style="color:#ef4444">⏸ موقوف</span>' : '<span style="color:#22c55e">● شغال</span>';
+  const bt = (bg, fn, ic, lb) => '<button class="ub" style="background:' + bg + '" data-i="' + esc(L.id) + '" onclick="' + fn + '(this.dataset.i)" aria-label="' + lb + '">' + ic + '</button>';
+  return '<div class="ucard"><div class="uhead"><span class="uname">🔗 ' + esc(L.label) + '</span>' + st + '</div>' +
+    '<div class="umeta"><span>📲 ' + L.ips + ' / ' + saaLimTxt(L.max, SAA.default_max) + '</span><span>⏳ ' + exp + '</span>' + (L.user ? '<span>👤 ' + esc(L.user) + '</span>' : '') + '</div>' +
+    '<div class="uact">' + bt('#0ea5e9', 'saaCopy', '📋', 'نسخ الرابط') + bt('#a78bfa', 'saaOpen', '▶️', 'فتح في Stremio') + bt('#b45309', 'saaEdit', '✏️', 'تعديل') +
+    bt(L.off ? '#16a34a' : '#f59e0b', 'saaToggle', L.off ? '▶' : '⏸', 'إيقاف أو تشغيل') + bt('#0d9488', 'saaClear', '🧹', 'تصفير الأجهزة') + bt('var(--danger)', 'saaDel', '🗑', 'مسح') + '</div></div>';
+}
+function saaRender() {
+  const b = $('saaBody'); if (!b) return;
+  const inp = 'width:100%;box-sizing:border-box;padding:10px;margin:4px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:14px';
+  const dl = '<datalist id="saaUsers">' + (SAA.members || []).map(m => '<option value="' + esc(m.name) + '">').join('') + '</datalist>';
+  b.innerHTML = '<div style="background:#0f172a;border-radius:12px;padding:10px;margin:8px 0"><div class="lbl">➕ رابط جديد</div>' +
+    '<input id="saaLabel" placeholder="اسم الرابط (مثلاً: تجربة أحمد)" maxlength="40" style="' + inp + '">' +
+    '<input id="saaUser" list="saaUsers" placeholder="اربطه بعضو (اختياري، بيقف لما اشتراكه ينتهي)" autocapitalize="off" style="' + inp + ';direction:ltr">' + dl +
+    '<div style="display:flex;gap:8px"><input id="saaMax" type="number" min="-1" max="50" placeholder="الأجهزة (0 افتراضي، -1 بلا حد)" style="' + inp + '">' +
+    '<input id="saaDays" type="number" min="0" max="3650" placeholder="المدة بالأيام (فاضي = دائم)" style="' + inp + '"></div>' +
+    '<button style="' + BTN1 + '" onclick="saaNew()">إنشاء الرابط</button></div>' +
+    ((SAA.links || []).length ? SAA.links.map(saaCard).join('') : '<p style="color:#94a3b8;font-size:13px">مفيش روابط لسه.</p>') +
+    '<p style="color:#64748b;font-size:12px;line-height:1.7;margin:10px 0 0">حد الأجهزة = عدد عناوين الـIP المختلفة في 24 ساعة. الرابط الشخصي لكل عضو بتتحكم فيه من زرار 📺 في كارت العضو.</p>';
+}
+function saaFind(id) { return (SAA.links || []).find(x => x.id === id); }
+async function saaCall(id, body) {
+  try {
+    const {r, d} = await api('/saadmin/link/' + encodeURIComponent(id), {method: 'POST', body: JSON.stringify(body)});
+    if (!r.ok) { toast((d && d.error) || 'مقدرتش أعدّل'); return; }
+    await saaLoad(); toast('تمام ✅');
+  } catch (e) { toast('مش قادر أوصل للسيرفر'); }
+}
+async function saaNew() {
+  const body = {label: $('saaLabel').value, user: $('saaUser').value.trim(), max: parseInt($('saaMax').value, 10) || 0};
+  const dy = $('saaDays').value.trim(); if (dy) body.days = parseInt(dy, 10) || 0;
+  try {
+    const {r, d} = await api('/saadmin/link', {method: 'POST', body: JSON.stringify(body)});
+    if (!r.ok || !d.link) { toast((d && d.error) || 'مقدرتش أعمل الرابط'); return; }
+    await saaLoad(); cdCopy(d.link.url); toast('اتعمل واتنسخ ✅');
+  } catch (e) { toast('مش قادر أوصل للسيرفر'); }
+}
+function saaCopy(id) { const L = saaFind(id); if (L) cdCopy(L.url); }
+function saaOpen(id) { const L = saaFind(id); if (L) location.href = L.stremio; }
+function saaToggle(id) { const L = saaFind(id); if (L) saaCall(id, {off: !L.off}); }
+function saaClear(id) { saaCall(id, {clear: true}); }
+function saaEdit(id) {
+  const L = saaFind(id); if (!L) return;
+  const m = prompt('عدد الأجهزة (0 = الافتراضي ' + SAA.default_max + '، -1 = بلا حد):', String(L.max)); if (m === null) return;
+  const dy = prompt('المدة من النهاردة بالأيام (0 = دائم). سيبها فاضية لو مش عايز تغيّرها:', ''); if (dy === null) return;
+  const lb = prompt('اسم الرابط:', L.label); if (lb === null) return;
+  const body = {max: parseInt(m, 10) || 0, label: lb};
+  if (dy.trim() !== '') body.days = parseInt(dy, 10) || 0;
+  saaCall(id, body);
+}
+async function saaDel(id) {
+  if (!confirm('مسح الرابط نهائياً؟ اللي بيستخدمه هيقف فوراً.')) return;
+  try {
+    const {r, d} = await api('/saadmin/link/' + encodeURIComponent(id), {method: 'DELETE'});
+    if (!r.ok) { toast((d && d.error) || 'مقدرتش أمسح'); return; }
+    await saaLoad(); toast('اتمسح ✅');
+  } catch (e) { toast('مش قادر أوصل للسيرفر'); }
+}
+// رابط وحدّ أجهزة عضو واحد (زرار 📺 في كارت العضو)
+async function usSa(name) {
+  mkModal('usaBox', '<h3 style="margin:0 0 6px">📺 Stremio: ' + esc(name) + '</h3><div id="usaBody"><p style="color:#94a3b8;font-size:13px">جاري التحميل...</p></div>' +
+    '<button style="' + BTN2 + '" onclick="$(\'usaBox\').remove()">إغلاق</button>');
+  try {
+    const [a, l] = await Promise.all([api('/saadmin/user/' + encodeURIComponent(name) + '/link'), api('/saadmin/links')]);
+    const m = ((l.d && l.d.members) || []).find(x => x.name === name) || {max: 0, ips: 0};
+    const def = (l.d && l.d.default_max) || 3, bt = (bg, fn, t) => '<button style="' + BTN1 + ';background:' + bg + '" onclick="' + fn + '">' + t + '</button>';
+    window._usaN = name; window._usaU = a.d.url; window._usaS = a.d.stremio;
+    const opt = [[0, 'الافتراضي (' + def + ')'], [1, 'جهاز واحد'], [2, '2'], [3, '3'], [5, '5'], [10, '10'], [-1, 'بلا حد']];
+    $('usaBody').innerHTML = (a.d.plan !== 'premium' ? '<p style="color:#f59e0b;font-size:13px">⚠️ العضو مش مميّز دلوقتي، فالرابط مش هيشتغل لحد ما تفعّل اشتراكه.</p>' : '') +
+      '<input readonly value="' + esc(a.d.url || '') + '" onclick="this.select()" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:12px;direction:ltr">' +
+      bt('#0ea5e9', 'cdCopy(window._usaU)', '📋 انسخ الرابط') + bt('#a78bfa', 'location.href=window._usaS', '▶️ افتحه في Stremio') +
+      '<div class="lbl" style="margin-top:12px">📲 حد الأجهزة (' + (m.ips || 0) + ' مستخدمة دلوقتي)</div>' +
+      '<select id="usaMax" class="search-input" style="width:100%;margin:4px 0">' + opt.map(o => '<option value="' + o[0] + '"' + (o[0] === m.max ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+      bt('#16a34a', 'usaSave()', 'حفظ الحد') + bt('#0d9488', 'usaAct({clear:true})', '🧹 صفّر الأجهزة المستخدمة') +
+      bt('#dc2626', 'usaAct({reset:true})', '🔄 اقتل الرابط الحالي وولّد جديد');
+  } catch (e) { const b = $('usaBody'); if (b) b.innerHTML = '<p style="color:#ef4444;font-size:13px">مقدرتش أحمّل بيانات العضو</p>'; }
+}
+async function usaAct(body) {
+  if (body.reset && !confirm('الرابط الحالي هيقف فوراً والعضو يحتاج يثبّت الجديد. متأكد؟')) return;
+  try {
+    const {r, d} = await api('/saadmin/user/' + encodeURIComponent(window._usaN), {method: 'POST', body: JSON.stringify(body)});
+    if (!r.ok) { toast((d && d.error) || 'مقدرتش أنفّذ'); return; }
+    toast('تمام ✅'); usSa(window._usaN);
+  } catch (e) { toast('مش قادر أوصل للسيرفر'); }
+}
+function usaSave() { usaAct({max: parseInt($('usaMax').value, 10) || 0}); }
 async function loadUsers() {
   if (!SP.providers.length) await loadSettings();
   try { const {d} = await api('/users'); USERS = d.items || []; } catch (e) {}
@@ -14843,6 +14977,7 @@ function renderUsers() {
   el.innerHTML = inboxHtml() + codesHtml() + '<div style="color:var(--mut);font-size:12px;margin:0 0 8px">👥 ' + USERS.length + ' عضو · ' + withPh + ' برقم تليفون · ' + USERS.filter(u => u.em).length + ' بإيميل</div>' +
     '<button class="search-btn" style="background:#dc2626;margin:0 0 10px" onclick="usForce()">🔒 تحديث إجباري للتطبيق</button>' +
     '<button class="search-btn" style="background:#f59e0b;margin:0 0 10px" onclick="usNotify(\'all\')">📢 إرسال إشعار لكل الأعضاء (' + USERS.filter(u => u.pn).length + ' عندهم إشعارات)</button>' +
+    '<button class="search-btn" style="background:#a78bfa;margin:0 0 10px" onclick="saAdmin()">📺 روابط Stremio (تحكم)</button>' +
     '<input id="usSearch" class="search-input" style="margin-bottom:10px" placeholder="🔍 بحث بالاسم / التليفون / الإيميل" value="' + esc(USQ) + '" oninput="usFilter(this.value)">' +
     (USERS.map(u => {
     const on = u.on || {}, meta = [];
@@ -14865,7 +15000,7 @@ function renderUsers() {
     return '<div class="ucard" data-q="' + esc(q) + '"><div class="uhead"><span class="uname">👤 ' + esc(u.name) + '</span>' + usPlanTag(u) + '</div>' +
       '<div class="umeta">' + ct.join('') + '</div>' +
       (meta.length ? '<div class="umeta">' + meta.join('') + '</div>' : '') +
-      '<div class="uact">' + ub('#0d9488', u.name, 'usContact', '📇', 'بيانات التواصل') + ub('#7c3aed', u.name, 'usLim', '📲', 'الأجهزة') +
+      '<div class="uact">' + ub('#0d9488', u.name, 'usContact', '📇', 'بيانات التواصل') + ub('#7c3aed', u.name, 'usLim', '📲', 'الأجهزة') + ub('#a78bfa', u.name, 'usSa', '📺', 'Stremio') +
       ((u.susp || u.st) ? ub('#16a34a', u.name, 'usUnlock', '🔓', 'تشغيل') : '') +
       ub('#b45309', u.name, 'usPlan', '💎', 'الباقة') + ub('#64748b', u.name, 'usSubs', '📜', 'سجل الاشتراكات') + ub('#0ea5e9', u.name, 'usPerm', '🔒', 'الصلاحيات') +
       ub('#f59e0b', u.name, 'usNotify', '🔔', 'إرسال إشعار') + ub('#475569', u.name, 'usPass', '🔑', 'كلمة المرور') + ub('var(--danger)', u.name, 'usDel', '🗑', 'حذف') + '</div></div>';
