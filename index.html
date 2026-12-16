@@ -4949,7 +4949,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
-  v111: إضافة Stremio خاصة بالمشتركين: زرار «📺 إضافة Stremio» جوه «إعداداتي» بيجيب رابط شخصي يتثبّت في تطبيق Stremio (من bot_2.py)، وللأدمن: زرار «📺 روابط Stremio (تحكم)» في الأعضاء لعمل روابط بحد أجهزة ومدة وإيقاف، وزرار 📺 في كارت كل عضو لتحديد حد أجهزته
+  v111: إضافة Stremio خاصة بالمشتركين: زرار «📺 إضافة Stremio» جوه «إعداداتي» بيجيب رابط شخصي يتثبّت في تطبيق Stremio (من bot_2.py)، وللأدمن: زرار «📺 روابط Stremio (تحكم)» في الأعضاء لعمل روابط بحد أجهزة ومدة وإيقاف، وزرار 📺 في كارت كل عضو لتحديد حد أجهزته، وزرار «🎛️ التحكم في اللي بيظهر» لإظهار وإخفاء وترتيب وتسمية قوائم Stremio وإخفاء أعمال بعينها
   v110: ترتيب المصادر بقى نفس ترتيب الإضافات (زي Stremio) من غير ترتيب تاني
   v109: المصادر بتتحفظ على الجهاز وتظهر فورًا (والتحديث في الخلفية)، وبيظهر أسامي الإضافات اللي مفيهاش نتايج
   v108: تنسيق جديد لصفحة المصادر (كروت بشارة الجودة وشارات صغيرة)، Aradeb أول مصدر، واستكمال المشاهدة بقى مش بيعتمد على ذاكرة السيرفر
@@ -14884,7 +14884,8 @@ function saaRender() {
   const b = $('saaBody'); if (!b) return;
   const inp = 'width:100%;box-sizing:border-box;padding:10px;margin:4px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:14px';
   const dl = '<datalist id="saaUsers">' + (SAA.members || []).map(m => '<option value="' + esc(m.name) + '">').join('') + '</datalist>';
-  b.innerHTML = '<div style="background:#0f172a;border-radius:12px;padding:10px;margin:8px 0"><div class="lbl">➕ رابط جديد</div>' +
+  b.innerHTML = '<button style="' + BTN1 + ';background:#a78bfa" onclick="saCfg()">🎛️ التحكم في اللي بيظهر في Stremio</button>' +
+    '<div style="background:#0f172a;border-radius:12px;padding:10px;margin:8px 0"><div class="lbl">➕ رابط جديد</div>' +
     '<input id="saaLabel" placeholder="اسم الرابط (مثلاً: تجربة أحمد)" maxlength="40" style="' + inp + '">' +
     '<input id="saaUser" list="saaUsers" placeholder="اربطه بعضو (اختياري، بيقف لما اشتراكه ينتهي)" autocapitalize="off" style="' + inp + ';direction:ltr">' + dl +
     '<div style="display:flex;gap:8px"><input id="saaMax" type="number" min="-1" max="50" placeholder="الأجهزة (0 افتراضي، -1 بلا حد)" style="' + inp + '">' +
@@ -14959,6 +14960,89 @@ async function usaAct(body) {
   } catch (e) { toast('مش قادر أوصل للسيرفر'); }
 }
 function usaSave() { usaAct({max: parseInt($('usaMax').value, 10) || 0}); }
+// ---------- التحكم في اللي بيظهر في Stremio (قوائم + أعمال + تشغيل) ----------
+let SAC = {cat: true, streams: true, hide: [], rows: []};
+async function saCfg() {
+  mkModal('sacBox', '<h3 style="margin:0 0 6px">🎛️ التحكم في Stremio</h3><div id="sacBody"><p style="color:#94a3b8;font-size:13px">جاري التحميل...</p></div>' +
+    '<button style="' + BTN2 + '" onclick="$(\'sacBox\').remove()">إغلاق</button>');
+  await sacLoad();
+}
+async function sacLoad() {
+  try { const {r, d} = await api('/saadmin/cfg'); if (!r.ok) throw 0; SAC = d; sacRender(); }
+  catch (e) { const b = $('sacBody'); if (b) b.innerHTML = '<p style="color:#ef4444;font-size:13px">مقدرتش أحمّل الإعدادات</p>'; }
+}
+async function sacSet(body) {
+  try {
+    const {r, d} = await api('/saadmin/cfg', {method: 'POST', body: JSON.stringify(body)});
+    if (!r.ok) { toast((d && d.error) || 'مقدرتش أحفظ'); return false; }
+    SAC = d; sacRender(); return true;
+  } catch (e) { toast('مش قادر أوصل للسيرفر'); return false; }
+}
+function sacRender() {
+  const b = $('sacBody'); if (!b) return;
+  const sw = (on, fn, lbl) => '<button style="' + BTN1 + ';background:' + (on ? '#16a34a' : '#475569') + '" onclick="' + fn + '">' + (on ? '✅ ' : '⛔ ') + lbl + '</button>';
+  const rows = (SAC.rows || []).map((r, i) => {
+    const bt = (bg, fn, ic, lb) => '<button class="ub" style="background:' + bg + '" data-k="' + esc(r.k) + '" onclick="' + fn + '(this.dataset.k)" aria-label="' + lb + '">' + ic + '</button>';
+    return '<div class="ucard"><div class="uhead"><span class="uname">' + (i + 1) + '. ' + esc(r.name) + '</span>' +
+      (r.show ? '<span style="color:#22c55e">● ظاهر</span>' : '<span style="color:#ef4444">🙈 مخفي</span>') + '</div>' +
+      '<div class="umeta"><span>' + (r.ty === 'series' ? '📺 مسلسلات' : '🎬 أفلام') + '</span>' + (!r.site_on ? '<span>مقفول في الموقع</span>' : '') +
+      (r.name !== r.title ? '<span>الأصل: ' + esc(r.title) + '</span>' : '') + '</div>' +
+      '<div class="uact">' + bt('#475569', 'sacUp', '⬆', 'فوق') + bt('#475569', 'sacDown', '⬇', 'تحت') + bt(r.show ? '#f59e0b' : '#16a34a', 'sacToggle', r.show ? '🙈' : '👁', 'إظهار أو إخفاء') +
+      bt('#b45309', 'sacRename', '✏️', 'تغيير الاسم') + bt('#0ea5e9', 'sacItems', '📂', 'الأعمال') + '</div></div>';
+  }).join('');
+  const hid = (SAC.hide || []).map(x => '<span style="display:inline-flex;gap:6px;align-items:center;background:#0f172a;border-radius:8px;padding:4px 8px;margin:3px;font-size:12px;direction:ltr">' + esc(x) +
+    ' <b style="cursor:pointer;color:#ef4444" data-k="' + esc(x) + '" onclick="sacUnhide(this.dataset.k)">✖</b></span>').join('');
+  b.innerHTML = '<p style="color:#94a3b8;font-size:12px;line-height:1.8;margin:0 0 8px">الصفوف هنا هي نفس صفوف الموقع بترتيبه. اللي تغيّره هنا يخص Stremio بس، والموقع زي ما هو.</p>' +
+    sw(SAC.cat, 'sacSwitch(\'cat\')', 'القوائم في Stremio') + sw(SAC.streams, 'sacSwitch(\'streams\')', 'روابط التشغيل') +
+    '<div class="lbl" style="margin-top:12px">📚 الصفوف (' + (SAC.rows || []).length + ')</div>' + (rows || '<p style="color:#94a3b8;font-size:13px">مفيش صفوف.</p>') +
+    '<div class="lbl" style="margin-top:12px">🙈 أعمال مخفية (' + (SAC.hide || []).length + ')</div><div>' + (hid || '<span style="color:#94a3b8;font-size:12px">مفيش.</span>') + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px"><input id="sacTT" placeholder="رقم IMDb (مثلاً tt0944947)" autocapitalize="off" style="flex:1;padding:10px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;direction:ltr">' +
+    '<button style="' + BTN1 + ';width:auto;padding:10px 16px" onclick="sacHideAdd()">إخفاء</button></div>' +
+    '<p style="color:#64748b;font-size:12px;line-height:1.7;margin:10px 0 0">إخفاء عمل بيشيله من القوائم وبيوقف روابط تشغيله في Stremio. تغيير ترتيب أو أسماء أو إظهار الصفوف بيظهر عند العضو بعد ما Stremio يحدّث الإضافة (ممكن ياخد من دقايق لساعات)، أما إخفاء الأعمال فبيتطبق فوراً.</p>';
+}
+function sacSwitch(f) { const o = {}; o[f] = !SAC[f]; sacSet(o); }
+function sacRowOf(k) { return (SAC.rows || []).find(r => r.k === k); }
+function sacMove(k, d) {
+  const ks = (SAC.rows || []).map(r => r.k), i = ks.indexOf(k), j = i + d;
+  if (i < 0 || j < 0 || j >= ks.length) return;
+  const t = ks[i]; ks[i] = ks[j]; ks[j] = t; sacSet({order: ks});
+}
+function sacUp(k) { sacMove(k, -1); }
+function sacDown(k) { sacMove(k, 1); }
+function sacToggle(k) { const r = sacRowOf(k); if (!r) return; const o = {}; o[k] = {show: !r.show}; sacSet({rows: o}); }
+function sacRename(k) {
+  const r = sacRowOf(k); if (!r) return;
+  const n = prompt('الاسم اللي هيظهر في Stremio (سيبه فاضي علشان يرجع للاسم الأصلي):', r.name); if (n === null) return;
+  const o = {}; o[k] = {name: n}; sacSet({rows: o});
+}
+function sacHideAdd() {
+  const v = ($('sacTT').value || '').trim().toLowerCase();
+  if (!/^tt\d{1,10}$/.test(v)) { toast('اكتب رقم IMDb صح (tt وبعده أرقام)'); return; }
+  sacSet({hide_add: [v]});
+}
+function sacUnhide(x) { sacSet({hide_del: [x]}); }
+async function sacItems(k) {
+  mkModal('sacItBox', '<h3 style="margin:0 0 6px">📂 ' + esc((sacRowOf(k) || {}).name || '') + '</h3><div id="sacItBody"><p style="color:#94a3b8;font-size:13px">جاري التحميل...</p></div>' +
+    '<button style="' + BTN2 + '" onclick="$(\'sacItBox\').remove()">إغلاق</button>');
+  try {
+    const {r, d} = await api('/saadmin/rowitems?k=' + encodeURIComponent(k));
+    if (!r.ok) { $('sacItBody').textContent = (d && d.error) || 'مقدرتش أحمّل'; return; }
+    window._sacK = k; window._sacIt = d.items || []; sacItDraw();
+  } catch (e) { const b = $('sacItBody'); if (b) b.textContent = 'مش قادر أوصل للسيرفر'; }
+}
+function sacItDraw() {
+  const b = $('sacItBody'); if (!b) return;
+  b.innerHTML = (window._sacIt || []).map(it => '<div style="display:flex;gap:10px;align-items:center;background:#0f172a;border-radius:10px;padding:8px;margin:6px 0;opacity:' + (it.hidden ? '.5' : '1') + '">' +
+    (it.poster ? '<img src="' + esc(it.poster) + '" alt="" loading="lazy" style="width:44px;height:64px;object-fit:cover;border-radius:6px">' : '<div style="width:44px;height:64px;border-radius:6px;background:#1e293b"></div>') +
+    '<div style="flex:1;min-width:0"><div style="font-size:14px">' + esc(it.name) + '</div><div style="color:#94a3b8;font-size:12px;direction:ltr;text-align:right">' + esc(it.id) + (it.year ? ' · ' + esc(it.year) : '') + '</div></div>' +
+    '<button class="ub" style="background:' + (it.hidden ? '#16a34a' : '#f59e0b') + '" data-i="' + esc(it.id) + '" onclick="sacItToggle(this.dataset.i)" aria-label="إخفاء أو إظهار">' + (it.hidden ? '👁' : '🙈') + '</button></div>').join('') ||
+    '<p style="color:#94a3b8;font-size:13px">الصف فاضي دلوقتي.</p>';
+}
+async function sacItToggle(id) {
+  const it = (window._sacIt || []).find(x => x.id === id); if (!it) return;
+  const ok = await sacSet(it.hidden ? {hide_del: [id]} : {hide_add: [id]});
+  if (ok) { it.hidden = !it.hidden; sacItDraw(); }
+}
 async function loadUsers() {
   if (!SP.providers.length) await loadSettings();
   try { const {d} = await api('/users'); USERS = d.items || []; } catch (e) {}
