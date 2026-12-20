@@ -665,6 +665,21 @@ body{color:var(--tx)}
 .bsp{flex:none;width:260px}
 #sxrows.tabm>div:not(#sec-hero):not(#sec-tab){display:none!important}
 #sxrows:not(.tabm)>#sec-tab{display:none}
+</style><style id="stTvCss">
+#sbusy{background:#000!important}
+#sbusy .spin,#sbusy p{display:none!important}
+#sbusy .center{width:100%!important;height:100%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:0 90px!important}
+#sbT{font-size:62px!important;font-weight:800!important;color:#fff!important;text-shadow:0 6px 30px rgba(0,0,0,.95)!important;text-align:center!important;animation:stTvP 1.8s ease-in-out infinite!important}
+#sbP{display:block!important;margin-top:24px!important;font-size:28px!important;color:rgba(255,255,255,.8)!important}
+#sbusy::after{content:"";position:absolute;left:90px;right:90px;bottom:85px;height:6px;border-radius:99px;background:linear-gradient(90deg,transparent,#8b5cf6,#e50914,transparent);background-size:200% 100%;animation:stTvB 1.4s linear infinite}
+#plbuf{left:0!important;top:0!important;width:1920px!important;height:1080px!important;border:none!important;border-radius:0!important;animation:none!important;z-index:20!important;align-items:center!important;justify-content:center!important}
+#plbuf .st-c{text-align:center;max-width:1400px;padding:0 60px}
+#plbuf .st-t{font-size:62px;font-weight:800;color:#fff;text-shadow:0 6px 32px rgba(0,0,0,.95);animation:stTvP 1.8s ease-in-out infinite}
+#plbuf .st-bar{width:460px;height:6px;margin:30px auto 0;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
+#plbuf .st-bar i{display:block;width:38%;height:100%;background:#8b5cf6;border-radius:99px;animation:stTvM 1.3s ease-in-out infinite}
+@keyframes stTvP{0%,100%{opacity:.95}50%{opacity:.45}}
+@keyframes stTvB{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes stTvM{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
 </style></head><body>
 <object id="avp" type="application/avplayer"></object>
 <video id="vid" playsinline></video>
@@ -2135,7 +2150,20 @@ key: 's:' + SE.id + ':' + x.id, meta: {k: 'series', id: SE.id, n: SE.name, sn: S
 /* ===================== المشغّل ===================== */
 var P = {on: false, sid: 0, kind: '', url: '', title: '', key: '', meta: null, list: null, idx: 0, alt: false, pos: 0, dur: 0, paused: false, av: false, acc: 0, seekT: null, ovT: null, lastSave: 0, epIx: -1, err: false};
 function hasAV() { try { return !!(window.webapis && webapis.avplay); } catch (e) { return false; } }
-function buf(on) { $('plbuf').style.display = on ? 'block' : 'none'; }
+function _tvBg(){try{var x=window._tvCurSp||(typeof P!=='undefined'&&P&&P.sp)||(typeof SX!=='undefined'&&SX.lastSp)||null;if(x){var u=x.backdrop||x.bg||x.poster||x.img||'';if(u)return u.indexOf('http')===0?u:'https://image.tmdb.org/t/p/w1280'+u;}var sc=document.querySelector('.scr.on');if(sc){var el=sc.querySelector('[style*="background-image"]');if(el){var m=(el.style.backgroundImage||'').match(/url\(["']?([^"')]+)["']?\)/);if(m)return m[1];}var im=sc.querySelector('img[src*="http"]');if(im)return im.src;}}catch(e){}return '';}
+function _tvBad(t){return !t||/السيرفر|AllDebrid|TorBox|انته|فشل|بتعد|Stremio|المزو|الموبايل|تجهيز|جارى|جاري|بحث|التلفزيون/i.test(String(t));}
+function _tvTtl(t,s){if(s&&!/^\d+%$/.test(String(s).trim())&&!_tvBad(s))return s;if(t&&!_tvBad(t))return t;try{var x=window._tvCurSp||(typeof P!=='undefined'&&P&&P.sp)||(typeof SX!=='undefined'&&SX.lastSp)||null;if(x&&(x.title||x.name)){var nm=x.title||x.name;if(x.s!=null&&x.e!=null)nm+=' S'+String(x.s).padStart(2,'0')+'E'+String(x.e).padStart(2,'0');return nm;}if(typeof P!=='undefined'&&P&&P.title)return P.title;}catch(e){}return '';}
+function buf(on) {
+  var el = $('plbuf'); if (!el) return;
+  if (!on) { el.style.display = 'none'; window._tvPlayed = true; return; }
+  var init = !window._tvPlayed;
+  var bg = init ? _tvBg() : '';
+  var tt = (typeof P !== 'undefined' && P && P.title) ? P.title : _tvTtl('', '');
+  el.style.background = (init && bg) ? 'linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.3) 45%,rgba(0,0,0,.88) 100%),url("' + bg.replace(/"/g, '') + '") center/cover no-repeat #000' : (init ? '#000' : 'rgba(0,0,0,.55)');
+  el.innerHTML = '<div class="st-c"><div class="st-t"></div><div class="st-bar"><i></i></div></div>';
+  el.querySelector('.st-t').textContent = tt || 'TorFlix';
+  el.style.display = 'flex';
+}
 function plmsg(t) { var e = $('plmsg'); e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
 function ovShow(keep) {
 $('plbar').className = 'show'; clearTimeout(P.ovT);
@@ -2195,7 +2223,7 @@ $('pldur').textContent = P.dur ? fmt(Math.max(0, P.dur - p)) : '';
 }
 nxTick();
 }
-function startPlay(o) {
+function startPlay(o) { window._tvPlayed = false; if (o && o.sp) window._tvCurSp = o.sp;
 try { v76Feed(o); } catch (e) {}
 P.sid++; P.on = true; P.kind = o.kind; P.url = o.url; P.title = o.title; P.key = o.key || ''; P.meta = o.meta || null;
 P.list = o.list || null; P.idx = o.idx || 0; P.alt = false; P.vf = 0; P.noav = false; P.u0 = ''; P.pos = o.resume || 0; P.dur = 0; P.paused = false; P.acc = 0; P.epIx = o.epIx != null ? o.epIx : -1; P.err = false; P.lastSave = 0; P.next = o.next || null; XS = null; P.subManual = false; SUBC = {list: [], i: 0, apply: null}; XOFF = 0; XFIX = null; P.subFixed = false; P.prevX = null; P.avOff = 0; P.altUrl = o.altUrl || ''; P.sp = o.sp || null; P.subOff = !!(o.sp && nsGet(o.sp)); P.subUrl = o.subUrl || ''; P.vtitle = o.vtitle || ''; TM = null; XS = null; P.subDone = false; P.prefT = 0; P.nudgeT = 0; P.nxOn = false; MN = null; P.audIdx = -1; P.arAud = false; P.hlsFrom = null; P.sctx = null; P.rawMode = false; P.hlsUrl = ''; P.flips = 0; P.ch = ''; $('plnext').style.display = 'none'; syClose(); $('plmenu').style.display = 'none'; subShow('');
@@ -3217,14 +3245,21 @@ function szs(b) { b = +b || 0; return b ? (b >= 1073741824 ? (b / 1073741824).to
 function shash(s) { var h = 5381, i; s = String(s || ''); for (i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 function sxFuture(x) { return !!(x && x.date && String(x.date) > new Date().toISOString().slice(0, 10)); }
 function sxAlive(tok) { return tok === SX.pid && curScr === 'sbusy'; }
-function sxBusy(t, s) { if (curScr !== 'sbusy') go('sbusy'); $('sbT').textContent = t; $('sbP').textContent = s || ''; }
+function sxBusy(t, s) {
+  var bg = _tvBg();
+  if (curScr !== 'sbusy') go('sbusy');
+  var sb = $('sbusy');
+  if (sb) sb.style.background = bg ? 'linear-gradient(180deg,rgba(0,0,0,.58) 0%,rgba(0,0,0,.3) 45%,rgba(0,0,0,.88) 100%),url("' + bg.replace(/"/g, '') + '") center/cover no-repeat #000' : '#000';
+  $('sbT').textContent = _tvTtl(t, s) || 'TorFlix';
+  $('sbP').textContent = (s && /^\d+%$/.test(String(s).trim())) ? s : '';
+}
 function sxLeave() {
 if (curScr !== 'sbusy') return;
 var p = stack.pop(); if (p) { show(p); if (FOC[p] && D.body.contains(FOC[p])) setFocus(FOC[p]); }
 }
 function sxProg(d) {
 var p = d && (d.progress != null ? d.progress : d.pct);
-if (p != null && +p > 0) { p = +p; if (p <= 1) p *= 100; $('sbP').textContent = 'التحميل على السيرفر: ' + Math.round(p) + '%'; }
+if (p != null && +p > 0) { p = +p; if (p <= 1) p *= 100; $('sbP').textContent = Math.round(p) + '%'; }
 }
 function sxFail(msg, retry, sp) {
 var b = [{t: '↻ حاول تاني', pri: 1, fn: retry}];
@@ -4190,7 +4225,7 @@ function sxSmap(id, cb) {
 if (SX.smap[id]) return cb(SX.smap[id]);
 api('/series/map?id=' + enc(id), {timeout: 20000}, function (e, s, d) { SX.smap[id] = (!e && s === 200 && d && d.eps) ? d.eps : {}; cb(SX.smap[id]); });
 }
-function sitePlay(sp) {
+function sitePlay(sp) { window._tvCurSp = sp;
 var tok = ++SX.pid;
 sp.key = skey(sp);
 if (!sp.imdb && !sp.v && !sp.aid) return toast('العمل ده مالوش بيانات كافية للتشغيل');
@@ -12826,7 +12861,7 @@ async function pullSource(src, base, fid) {
   const adTried = [];
   if (fid == null && VK_RX.test(src) && DBP.cfg().ad) {
     try {
-      $('results').innerHTML = pend('جاري فك الرابط عبر AllDebrid...');
+      if (!document.getElementById('stStage')) $('results').innerHTML = pend('جارى التجهيز...');
       const dd = await adLinkResolve(src);
       if (id !== pullId) return;
       base.src = src;
@@ -12845,7 +12880,7 @@ async function pullSource(src, base, fid) {
     // السيرفر فشل في كل مزوّديه: نجرّب AllDebrid من المتصفح (لو عندك مفتاحه) لأي رابط، مش VK بس
     if (fid == null && !res.d.torrent_id && DBP.cfg().ad && !adTried.length && /^https?:/i.test(src)) {
       try {
-        $('results').innerHTML = pend('السيرفر فشل، بجرّب AllDebrid...');
+        if (!document.getElementById('stStage')) $('results').innerHTML = pend('جارى التجهيز...');
         const dd = await adLinkResolve(src);
         if (id !== pullId) return;
         base.src = src;
@@ -16965,6 +17000,46 @@ function baseFromCur(spec) {
   }
   return b;
 }
+let _stAutoRen=0,_stResumeAt=0,_stLastT=0,_stObsOn=false;
+function _stStageClose(){const el=document.getElementById('stStage');if(el){el.style.opacity='0';setTimeout(()=>{if(el.parentNode)el.remove();},220);}}
+function _stStageOpen(spec,baseOver){
+  if(!document.getElementById('stStageCss')){const st=document.createElement('style');st.id='stStageCss';st.textContent='#nfx{position:relative}.st-vbuf{position:absolute;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.52);pointer-events:none;padding:20px;text-align:center}.st-vt{font-size:clamp(20px,4vw,38px);font-weight:800;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.95);animation:stP 1.6s ease-in-out infinite}.st-vb{width:min(300px,65%);height:4px;margin-top:16px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}.st-vb i{display:block;width:36%;height:100%;background:#8b5cf6;border-radius:99px;animation:stB 1.3s ease-in-out infinite}#stStage{position:fixed;inset:0;z-index:99999;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:space-between;transition:opacity .22s}#stStage .bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.55);animation:stZ 14s ease-in-out infinite alternate}#stStage .vg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.7) 0%,rgba(0,0,0,.22) 45%,rgba(0,0,0,.92) 100%)}#stStage .tp,#stStage .md,#stStage .bt{position:relative;z-index:2}#stStage .tp{display:flex;align-items:center;justify-content:space-between;padding:18px 20px}#stStage .bk{background:rgba(15,23,42,.65);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;width:40px;height:40px;font-size:18px;cursor:pointer}#stStage .md{text-align:center;padding:0 24px}#stStage .tt{font-size:clamp(24px,5vw,44px);font-weight:800;text-shadow:0 4px 26px rgba(0,0,0,.95);animation:stP 1.8s ease-in-out infinite}#stStage .bt{padding:0 22px 26px}#stStage .tr{height:5px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}#stStage .fl{width:35%;height:100%;background:#8b5cf6;border-radius:99px;animation:stB 1.4s ease-in-out infinite}#stStage .tm{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;opacity:.65}@keyframes stZ{from{transform:scale(1)}to{transform:scale(1.07)}}@keyframes stP{0%,100%{opacity:.95}50%{opacity:.48}}@keyframes stB{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}';document.head.appendChild(st);}
+  let bg='';try{if(typeof plBg==='function')bg=plBg()||'';}catch(e){}
+  const b=baseOver||{},c=(typeof cur!=='undefined'&&cur)?cur:{};
+  if(!bg){const r=b.bg||b.backdrop||c.backdrop||b.poster||c.poster||'';bg=r?(r.startsWith('http')?r:'https://image.tmdb.org/t/p/w1280'+r):'';}
+  let ttl=b.title||c.title||c.name||(spec&&spec.title)||'';
+  if(spec&&spec.s!=null&&spec.e!=null)ttl+=(ttl?' · ':'')+'S'+String(spec.s).padStart(2,'0')+'E'+String(spec.e).padStart(2,'0');
+  let el=document.getElementById('stStage');
+  if(!el){el=document.createElement('div');el.id='stStage';el.innerHTML='<div class="bg"></div><div class="vg"></div><div class="tp"><button class="bk" type="button">✕</button><div class="ep" style="font-weight:700;font-size:15px;opacity:.9"></div></div><div class="md"><div class="tt"></div></div><div class="bt"><div class="tr"><div class="fl"></div></div><div class="tm"><span>00:00</span><span>--:--</span></div></div>';el.querySelector('.bk').onclick=()=>{try{pullId++;}catch(e){}_stStageClose();};document.body.appendChild(el);}
+  el.style.opacity='1';if(bg)el.querySelector('.bg').style.backgroundImage='url("'+bg.replace(/"/g,'')+'")';
+  el.querySelector('.ep').textContent=ttl;el.querySelector('.tt').textContent=ttl||'TorFlix';_stWatchInit();
+}
+function _stWatchInit(){
+  if(_stObsOn)return;_stObsOn=true;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)_stStageClose();});
+  const res=document.getElementById('results');if(!res)return;
+  new MutationObserver(()=>{
+    const v=res.querySelector('video');
+    if(v&&!v._stHook){
+      v._stHook=1;const done=()=>_stStageClose();
+      const nfx=v.closest('#nfx')||v.parentElement;
+      let bo=null,btm=null,lastPos=0;
+      if(nfx){bo=nfx.querySelector('.st-vbuf');if(!bo){bo=document.createElement('div');bo.className='st-vbuf';bo.innerHTML='<div class="st-vt"></div><div class="st-vb"><i></i></div>';nfx.appendChild(bo);}}
+      const bTitle=()=>{let t='';try{if(typeof PLAY!=='undefined'&&PLAY){t=PLAY.title||'';if(PLAY.s!=null&&PLAY.e!=null)t+=(t?' · ':'')+'S'+String(PLAY.s).padStart(2,'0')+'E'+String(PLAY.e).padStart(2,'0');}}catch(e){}return t||'TorFlix';};
+      const bShow=()=>{if(!bo)return;clearTimeout(btm);btm=setTimeout(()=>{if(!v.paused&&!v.ended){bo.querySelector('.st-vt').textContent=bTitle();bo.style.display='flex';}},350);};
+      const bHide=()=>{clearTimeout(btm);if(bo)bo.style.display='none';};
+      v.addEventListener('waiting',bShow);
+      v.addEventListener('stalled',bShow);
+      v.addEventListener('pause',bHide);
+      v.addEventListener('ended',bHide);
+      v.addEventListener('playing',()=>{bHide();done();setTimeout(()=>{_stAutoRen=0;},10000);});
+      v.addEventListener('canplay',()=>{bHide();if(_stResumeAt>5){try{v.currentTime=_stResumeAt;}catch(e){}_stResumeAt=0;}v.play().catch(()=>{});setTimeout(done,900);});
+      v.addEventListener('timeupdate',()=>{if(v.currentTime>lastPos+0.15)bHide();if(v.currentTime>1){lastPos=v.currentTime;_stLastT=v.currentTime;}});
+      v.addEventListener('error',()=>{bHide();if(window.LAST_SP&&_stAutoRen<2&&(_stLastT>3||!v.getAttribute('data-cors'))){_stAutoRen++;_stResumeAt=v.currentTime||_stLastT||0;const pe=document.getElementById('playErr');if(pe)pe.innerHTML='';_stStageOpen(LAST_SP.spec,LAST_SP.base);startPlay(Object.assign({},LAST_SP.spec,{_rec:0,_retried:0}),LAST_SP.mode||'play',LAST_SP.base);}else done();});
+      setTimeout(done,4500);
+    }else if(res.querySelector('.warn')){_stStageClose();}
+  }).observe(res,{childList:true,subtree:true});
+}
 async function startPlay(spec, mode, baseOver) {
   if (mode === 'download' ? noDl() : noWatch()) return null;
   RES_INLINE = null;
@@ -16974,7 +17049,7 @@ async function startPlay(spec, mode, baseOver) {
   scrollToResults();
   if (spec && spec.hash && spec.name) VH_NAME[String(spec.hash).toLowerCase()] = spec.name;
   { const c1 = DBP.cfg(), w1 = c1[mode === 'download' ? 'dl' : 'play'];
-    $('results').innerHTML = pend('جاري تجهيز النسخة من: ' + (w1 === 'ad' && spec.hash ? 'AllDebrid' : w1 === 'tb' && spec.hash ? 'TorBox' : 'السيرفر') + (spec.hash ? '' : ' (نسخة Stremio بتعدّي على السيرفر دايماً)')); }
+    if (mode !== 'download') { _stStageOpen(spec, baseOver); } else { $('results').innerHTML = pend('جارى التجهيز...'); } }
   let tid = null, tries = 0, res, d = null;
   window.LAST_SP = {spec: spec, mode: mode, base: baseOver};
   if (mode === 'download') dlSrcMark({k: 'spec', spec: spec});
@@ -16986,11 +17061,11 @@ async function startPlay(spec, mode, baseOver) {
     if (my !== pullId) return null;
     if (!d && DBP_NET) {
       // الموبايل مش قادر يوصل لـ TorBox مباشرة (شبكة/CORS): نكمّل عن طريق السيرفر بنفس المزوّد بدل ما نقف
-      $('results').innerHTML = pend('الموبايل مش واصل لـ TorBox مباشرة، بكمّل عن طريق السيرفر...');
+      if (mode === 'download') $('results').innerHTML = pend('جارى التجهيز...');
     } else if (!d && !spec._fb && !(window.SP && SP.settings && SP.settings.strict) && (pv === 'tb' ? DBP.cfg().ad : DBP.cfg().tb)) {
       // v73: المزوّد المختار فشل: نكمّل تلقائي على المزوّد التاني (AllDebrid <-> TorBox) بدل ما نقف
       const was = DBP_ERR;
-      $('results').innerHTML = pend((was || 'المزوّد فشل') + ' — بكمّل على ' + (pv === 'tb' ? 'AllDebrid' : 'TorBox') + '...');
+      if (mode === 'download') $('results').innerHTML = pend('جارى التجهيز...');
       return startPlay(Object.assign({}, spec, pv === 'tb' ? {_ad: 1} : {_tb: 1}, {_fb: 1}), mode, baseOver);
     } else if (!d) {
       LAST_ERR = DBP_ERR || 'المزوّد ماردّش';
@@ -17025,11 +17100,11 @@ async function startPlay(spec, mode, baseOver) {
     }
     d = res.d;
     if (!res.r.ok || d.error || !d.direct) {
-      if (d.nodl) { LOCK = Math.max(LOCK, d.lock || 1); LOCK_MSG = d.error || LOCK_MSG; $('results').innerHTML = ''; alert(d.error); return null; }
+      if (d.nodl) { _stStageClose(); LOCK = Math.max(LOCK, d.lock || 1); LOCK_MSG = d.error || LOCK_MSG; $('results').innerHTML = ''; alert(d.error); return null; }
       LAST_ERR = d.error || 'حصل خطأ في التجهيز';
       if (/copyright|infring|removed from debrid/i.test(LAST_ERR)) LAST_ERR += ' — المزوّد حجب الملف ده (حقوق نشر). جرّب «🔁 غيّر النسخة» أو مزوّد تاني (TorBox / AllDebrid).';
-      if (spec.ref && !spec._rec && /الرابط انتهى|دوّر على النتايج|دور على النتايج/.test(LAST_ERR) && my === pullId) {
-        $('results').innerHTML = pend('الرابط القديم انتهى، بجيب رابط جديد من الأصل...');
+      if (spec.ref && !spec._rec && /الرابط انتهى|دوّر على النتايج|دور على النتايج|expired|403|404|410/i.test(LAST_ERR) && my === pullId) {
+        if (mode === 'download') $('results').innerHTML = pend('جارى التجهيز...');
         try {
           const b = baseOver || {};
           if (b.tmdb) await ensureCur(b.tmdb, b.type, b.qn);
@@ -17048,16 +17123,16 @@ async function startPlay(spec, mode, baseOver) {
         } catch (x) {}
       }
       if (/انتهى الوقت|timeout|timed out/i.test(LAST_ERR) && !spec._retried && my === pullId) {
-        $('results').innerHTML = pend('انتهى الوقت، بعيد المحاولة تلقائياً...');
+        if (mode === 'download') $('results').innerHTML = pend('جارى التجهيز...');
         return startPlay(Object.assign({}, spec, {_retried: 1}), mode, baseOver);
       }
       // السيرفر فشل في كل مزوّديه: نجرّب AllDebrid من جهازك (مش من السيرفر) لو عندك مفتاحه
       if (spec.hash && DBP.cfg().ad && !spec._ad && my === pullId) {
-        $('results').innerHTML = pend('السيرفر فشل، بجرّب AllDebrid من جهازك...');
+        if (mode === 'download') $('results').innerHTML = pend('جارى التجهيز...');
         return startPlay(Object.assign({}, spec, {_ad: 1}), mode, baseOver);
       }
       window.LAST_SP = {spec: spec, mode: mode, base: baseOver};
-      $('results').innerHTML = warn(LAST_ERR) + (/temporarily disabled|site you are trying|torbox\.app\/hosters|فشل السحب من كل/i.test(LAST_ERR)
+      _stStageClose(); $('results').innerHTML = warn(LAST_ERR) + (/temporarily disabled|site you are trying|torbox\.app\/hosters|فشل السحب من كل/i.test(LAST_ERR)
         ? '<div class="warn" style="border-color:#38bdf8;color:#e2e8f0;margin-top:8px;line-height:1.9">💡 ده مش عطل في موقعك: TorBox قافل مؤقتاً الموقع اللي الرابط جاي منه.<br>جرّب: <b>🔁 غيّر النسخة</b> واختار نسخة «متخزّنة» (مش رابط موقع)، أو غيّر المزوّد (AllDebrid / Real-Debrid) لو عندك مفتاحه، أو استنى شوية وحاول تاني.<br><a href="https://torbox.app/hosters" target="_blank" rel="noopener" style="color:#38bdf8">حالة المواقع المدعومة على TorBox ↗</a></div>' + provBtns() : '') +
       (/مش متخزّنة|بتتحمّل|حجب الملف ده/.test(LAST_ERR) ? provBtns() : '') +
         '<button class="search-btn" style="margin-top:8px" onclick="startPlay(Object.assign({}, LAST_SP.spec, {_retried: 0}), LAST_SP.mode, LAST_SP.base)">↻ حاول تاني</button>' +
@@ -17074,7 +17149,7 @@ async function startPlay(spec, mode, baseOver) {
     } catch (e) {}
     if (my !== pullId) return null;
   }
-  if (mode === 'download') { $('results').innerHTML = ''; return d; }
+  if (mode === 'download') { _stStageClose(); $('results').innerHTML = ''; return d; }
   const base = baseOver ? Object.assign({}, baseOver) : baseFromCur(spec);
   base.hls = d.hls || '';
   base.note = d.stream_note || '';
