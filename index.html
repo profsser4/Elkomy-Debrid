@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<!-- TF_AUTH_SNIFF --><script>(function(){window.__TF_AUTH=window.__TF_AUTH||{tok:"",api:"https://152-70-46-67.sslip.io"};var _o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){this.__u=String(u||"");return _o.apply(this,arguments);};var _s=XMLHttpRequest.prototype.setRequestHeader;XMLHttpRequest.prototype.setRequestHeader=function(k,v){if(String(k).toLowerCase()==="x-token"&&v){window.__TF_AUTH.tok=String(v);if(this.__u&&/^https?:\/\//i.test(this.__u)){try{window.__TF_AUTH.api=new URL(this.__u).origin;}catch(e){}}}return _s.apply(this,arguments);};if(window.fetch){var _f=window.fetch;window.fetch=function(i,n){try{var h=n&&n.headers,t=h&&(h["X-Token"]||h["x-token"]||(h.get&&h.get("X-Token")));if(t){window.__TF_AUTH.tok=String(t);var u=typeof i==="string"?i:(i&&i.url);if(u&&/^https?:\/\//i.test(u))window.__TF_AUTH.api=new URL(u).origin;}}catch(e){}return _f.apply(this,arguments);};}})();</script><!-- /TF_AUTH_SNIFF -->
 <meta charset="UTF-8">
 <script type="text/plain" id="tv-src"><!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><!⁤--TORFLIX-TV-PAGE--><meta charset="UTF-8">
@@ -6158,7 +6159,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=117;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=118;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -22033,7 +22034,54 @@ window.quickDownload = function (s, e) {
     </ul>
     <h3>💬 5. عندك مشكلة أو استفسار؟</h3>
     <p style="font-size:14px;color:#d6d6e0;margin-bottom:4px">ابعتلنا رسالة فيها <b>اسم المستخدم + نوع الجهاز + سكرين شوت للمشكلة</b> وهنحلها لك في أسرع وقت.</p>
-    <!-- TF_TG_BTN --><div style="margin-top:14px;text-align:center"><a href="https://t.me/Elkomy_Downloader_bot" target="_blank" rel="noopener" style="display:inline-block;background:#229ED9;color:#fff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:700;font-size:14px;box-shadow:0 4px 12px rgba(34,158,217,.35)">🤖 افتح مساعد TorFlix على تليجرام (تخصيص ودعم)</a></div><!-- /TF_TG_BTN -->
+    <!-- TF_TG_BTN -->
+<div style="margin-top:16px;padding:14px;border-radius:12px;background:#1a1e29;border:1px solid #2b3548;text-align:center">
+  <div style="font-weight:700;font-size:15px;color:#fff;margin-bottom:8px">🤖 ربط حسابك ببوت تليجرام (تخصيص الصفوف والدعم)</div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    <button id="tf-tg-gen-btn" type="button" onclick="window.__tfGenTgCode()" style="background:#229ED9;color:#fff;border:none;padding:11px 18px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer">🔗 ربط حسابي بضغطة واحدة / كود</button>
+    <a href="https://t.me/Elkomy_Downloader_bot" target="_blank" rel="noopener" style="display:inline-block;background:#2a3142;color:#e5e7eb;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:600;font-size:13px">فتح البوت مباشرة</a>
+  </div>
+  <div id="tf-tg-res" style="margin-top:10px;font-size:13px;color:#d1d5db;line-height:1.7"></div>
+</div>
+<script>
+window.__tfGenTgCode = function(){
+  var box = document.getElementById("tf-tg-res");
+  var btn = document.getElementById("tf-tg-gen-btn");
+  var A = window.__TF_AUTH || {};
+  var tok = A.tok || (window.S && window.S.tok) || localStorage.getItem("rtok") || localStorage.getItem("tok") || localStorage.getItem("token") || sessionStorage.getItem("tok") || "";
+  var api = (A.api || (window.CFG && window.CFG.API) || location.origin).replace(/\/+$/, "");
+  if (!tok) {
+    box.innerHTML = '<span style="color:#fbbf24">⚠️ سجّل دخول في الموقع أولاً، وبعدها اضغط الزرار ده تاني عشان يطلعلك رابط وكود الربط.</span>';
+    return;
+  }
+  btn.disabled = true;
+  box.innerHTML = '⏳ جاري توليد كود الربط الخاص بحسابك...';
+  fetch(api + "/me/tg_code", {method: "POST", headers: {"X-Token": tok}})
+    .then(function(r){ return r.json().then(function(d){ return {s: r.status, d: d}; }); })
+    .then(function(res){
+      btn.disabled = false;
+      var d = res.d || {};
+      if (!d.ok) {
+        box.innerHTML = '<span style="color:#f87171">❌ ' + (d.error || 'تعذر التوليد، تأكد من تسجيل الدخول وأعد المحاولة') + '</span>';
+        return;
+      }
+      box.innerHTML =
+        '<div style="background:#111827;border:1px solid #374151;border-radius:10px;padding:12px;margin-top:6px">' +
+        '<div style="margin-bottom:8px">✅ جاهز لحساب <b>' + d.user + '</b> (صالح لمدة 10 دقائق)</div>' +
+        '<a href="' + d.deep_url + '" target="_blank" rel="noopener" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;margin-bottom:10px">🚀 اضغط هنا لفتح البوت والربط تلقائياً</a>' +
+        '<div style="font-size:12px;color:#9ca3af">أو لو بتفتح البوت من موبايل تاني، ابعت الكود ده:</div>' +
+        '<div style="margin-top:6px;display:flex;gap:8px;justify-content:center;align-items:center">' +
+        '<code id="tf-tg-code-val" style="font-size:22px;letter-spacing:4px;font-weight:800;color:#38bdf8;background:#0b1220;padding:6px 14px;border-radius:8px">' + d.code + '</code>' +
+        '<button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + d.code + '\');this.textContent=\'✅ اتنسخ\'" style="background:#374151;color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12px">📋 نسخ</button>' +
+        '</div></div>';
+    })
+    .catch(function(){
+      btn.disabled = false;
+      box.innerHTML = '<span style="color:#f87171">❌ خطأ في الاتصال بالسيرفر، حاول تاني.</span>';
+    });
+};
+</script>
+<!-- /TF_TG_BTN -->
   </div>
 </div>
 <!-- /TORFLIX_GUIDE_MODAL -->
