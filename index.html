@@ -755,7 +755,7 @@ body{color:var(--tx)}
 'use strict';
 /* ===================== إعدادات (عدّل هنا لو احتجت) ===================== */
 var CFG = {
-API: 'https://152-70-46-67.sslip.io',   // نفس سيرفر موقعك
+API: 'https://elkomy-server-neon.vercel.app',   // نفس سيرفر موقعك
 VER: '3.5.3',
 AUTO_USER: '',   // لو كتبت يوزر وباس هنا: التطبيق يدخل لوحده من غير ما تكتب حاجة
 AUTO_PASS: ''
@@ -3686,7 +3686,7 @@ if (curScr === 'site' && pid === PID) sxSecNew();
 }
 loadFavRows(force);
 var P = pfx();
-if (!ROWS || force) api('/rows', {timeout: 60000}, function (e, s, d) { if (!e && s === 200 && d && d.rows) { ROWS = d.rows; if (curScr === 'site') sxSecAr(); } });
+if (!ROWS || force) api('/rows', {timeout: 60000}, function (e, s, d) { if (!e && s === 200 && d && d.rows) { ROWS = d.rows; if (curScr === 'site') sxSecAr(); if (d.client_rows && d.client_rows.length && window.stFetchClientRows) { window.stFetchClientRows(d.client_rows).then(function (_cr) { if (_cr && _cr.length) { ROWS = (ROWS || []).concat(_cr); if (curScr === 'site') sxSecAr(); } }, function () {}); } } });
 else sxSecAr();
 if (!FAVL) api('/fav/list', {timeout: 30000}, function (e, s, d) { if (!e && s === 200 && d && d.platforms) { FAVL = d; } });
 }
@@ -4150,6 +4150,7 @@ if (!sp._rt) { sp._rt = 1; return setTimeout(function () { sxAddonVersions(sp, t
 return cb(err ? 'مفيش اتصال بالسيرفر' : ((d && d.error) || 'كود ' + st));
 }
 var res = (d && d.results) || [];
+function _runRes(res) {
 if (!res.length) return cb((d && d.error) || 'الإضافة مرجعتش نتايج للعمل ده', []);
 var vs = res.map(function (x) { return sxMix(x, {instant: !!(x.ref || x.cached)}); });
 var hs = vs.filter(function (v) { return v.hash && !v.instant; }).map(function (v) { return v.hash; }).slice(0, 100);
@@ -4161,6 +4162,21 @@ var set = null;
 if (!e2 && s2 === 200 && c) { set = {}; (c.cached || []).forEach(function (h) { set[String(h).toLowerCase()] = 1; }); }
 fin2(set);
 });
+}
+if (d && d.client_jobs && d.client_jobs.length && window.stFetchClientJobs) {
+  try {
+    window.stFetchClientJobs(d.client_jobs).then(function (_cf) {
+      if (tok != null && !sxAlive(tok)) return;
+      if (_cf && _cf.length) res = res.concat(_cf);
+      _runRes(res);
+    }, function () {
+      if (tok != null && !sxAlive(tok)) return;
+      _runRes(res);
+    });
+    return;
+  } catch (e) {}
+}
+_runRes(res);
 });
 }
 /* أي مسلسل/فيلم يعدّي على الإضافة العربي الأول، ولو مفيش نتايج يكمّل على باقي المصادر والتورنت */
@@ -4984,7 +5000,7 @@ html.lite .poster{transition:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <!--
   سجل التعديلات (كل تعديل بياخد رقم جديد، والرقم بيظهر فوق الصفحة في الشارة الصغيرة):
-  v111: إضافة Stremio خاصة بالمشتركين: زرار «📺 إضافة Stremio» جوه «إعداداتي» بيجيب رابط شخصي يتثبّت في تطبيق Stremio (من bot_2.py)، وللأدمن: زرار «📺 روابط Stremio (تحكم)» في الأعضاء لعمل روابط بحد أجهزة ومدة وإيقاف، وزرار 📺 في كارت كل عضو لتحديد حد أجهزته، وزرار «🎛️ التحكم في اللي بيظهر» لإظهار وإخفاء وترتيب وتسمية قوائم Stremio وإخفاء أعمال بعينها
+  v111: إضافة Stremio خاصة بالمشتركين: زرار «📺 إضافة Stremio» جوه «إعداداتي» بيجيب رابط شخصي يتثبّت في تطبيق Stremio (من bot_2.py)، وللأدمن: زرار «📺 روابط Stremio (تحكم)» في الأعضاء لعمل روابط بحد أجهزة ومدة وإيقاف، وزرار 📺 في كارت كل عضو لتحديد حد أجهزته
   v110: ترتيب المصادر بقى نفس ترتيب الإضافات (زي Stremio) من غير ترتيب تاني
   v109: المصادر بتتحفظ على الجهاز وتظهر فورًا (والتحديث في الخلفية)، وبيظهر أسامي الإضافات اللي مفيهاش نتايج
   v108: تنسيق جديد لصفحة المصادر (كروت بشارة الجودة وشارات صغيرة)، Aradeb أول مصدر، واستكمال المشاهدة بقى مش بيعتمد على ذاكرة السيرفر
@@ -5132,6 +5148,7 @@ button,a,summary,.poster,.cw,.pcard,.gtile{touch-action:manipulation;-webkit-tap
 .btn-vlc{background:#f97316;color:#fff;padding:12px;border:none;border-radius:5px;cursor:pointer;font-weight:bold;margin-top:10px;width:100%}
 .btn-sub{background:#7c3aed}
 .pending,.warn{text-align:center;padding:16px;background:var(--panel);border-radius:8px;border:1px dashed var(--primary);color:var(--primary);font-weight:bold;margin-bottom:12px;line-height:1.9}
+.pending.plbg{position:relative;overflow:hidden;aspect-ratio:16/9;min-height:190px;background-size:cover;background-position:center;color:#fff;border:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-shadow:0 1px 6px #000}.pending.plbg::before{content:"";position:absolute;inset:0;background:linear-gradient(#0008,#000d);z-index:0}.pending.plbg>*{position:relative;z-index:1}.plw-sp{width:38px;height:38px;border-radius:50%;border:4px solid #ffffff44;border-top-color:#fff;animation:plwr 1s linear infinite}@keyframes plwr{to{transform:rotate(360deg)}}.plw-lg{max-width:60%;max-height:70px;object-fit:contain}.plw-t{font-size:20px;font-weight:800}.plw-m{font-size:14px;opacity:.92}
 .warn{color:#f59e0b;border-color:#f59e0b;font-weight:normal}
 video{width:100%;border-radius:8px;background:#000}
 h3.sec{margin:8px 0 10px;color:var(--primary)}
@@ -6138,7 +6155,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 <body>
 <div id="pageVer" style="position:fixed;bottom:6px;right:6px;z-index:2147483646;background:rgba(0,0,0,.5);color:#fff;opacity:.7;font:10px sans-serif;padding:1px 7px;border-radius:8px;pointer-events:none;direction:ltr"></div>
 <script>try{if(window.top!==window.self){window.top.location=window.self.location;}}catch(e){document.documentElement.innerHTML='';}</script>
-<script>window.PAGE_VER=111;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
+<script>window.PAGE_VER=115;document.getElementById('pageVer').textContent='page v'+window.PAGE_VER;</script>
 
 <div id="login-screen">
 <div class="login-box">
@@ -6507,7 +6524,7 @@ body.m-tv .ftbg{filter:brightness(.4);transform:none}body.m-tv .fttag,body.m-tv 
 </div>
 
 <script>
-const API = "https://152-70-46-67.sslip.io";
+const API = location.origin;
 let TOK = sessionStorage.getItem('tok') || localStorage.getItem('rtok') || "";
 let PLAN = {state: '', until: 0, left: null};
 let UNAME = '', ROLE = 'user', USERS = [], NOCHK = false, LOCK = 0, LOCK_MSG = '';
@@ -6592,7 +6609,18 @@ let ST = {logged: false, email: '', items: [], n: 0}, SLIB = [], stMode = false;
 const $ = id => document.getElementById(id);
 const ERR = '<div class="warn" style="color:#ef4444">❌ مش قادر أوصل للسيرفر.</div>';
 const warn = m => '<div class="warn">' + esc(m) + '</div>';
-const pend = m => '<div class="pending">⏳ ' + esc(m) + '</div>';
+const _pend0 = m => '<div class="pending">⏳ ' + esc(m) + '</div>';
+const plBg = () => { try { const d = cur || {}; return String(d.backdrop_big || d.backdrop || d.poster || ''); } catch (e) { return ''; } };
+const pend = m => {
+  const bg = plBg();
+  if (bg && /تجهيز|فتح البرنامج|تحويل|جلب الرابط/.test(String(m))) {
+    const d = cur || {};
+    return '<div class="pending plbg" style="background-image:url(\'' + esc(bg) + '\')"><div class="plw-sp"></div>' +
+      (d.logo ? '<img class="plw-lg" src="' + esc(d.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '<div class="plw-t">' + esc(d.title || '') + '</div>') +
+      '<div class="plw-m">' + esc(m) + '</div></div>';
+  }
+  return _pend0(m);
+};
 const p2 = n => String(n).padStart(2, '0');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const EMOJIS = ['😎','🦁','🐼','🦊','👧','👦','👩','👨','🐱','🐯','🎬','🍿','🚀','⭐','👑','🎮'];
@@ -7521,6 +7549,19 @@ async function lPost(path, body) {
   return {r, j: await r.json().catch(() => ({}))};
 }
 function lBusy(id, on, txt) { const b = $(id); if (!b) return; if (on) { b.dataset.t = b.textContent; b.textContent = txt || '...'; } else if (b.dataset.t) b.textContent = b.dataset.t; b.disabled = on; }
+async function lDiag(e) {
+  let o = 'خطأ: ' + e + '\nURL: ' + location.href + '\nonLine: ' + navigator.onLine + '\nfetch: ' + String(window.fetch).slice(0, 45);
+  try { const r = await fetch(API + '/auth/config', {cache: 'no-store'}); o += '\nGET fetch: ' + r.status; } catch (x) { o += '\nGET fetch: ' + x; }
+  try { const r = await fetch(API + '/auth/config?x=1', {method: 'POST'}); o += '\nPOST fetch: ' + r.status; } catch (x) { o += '\nPOST fetch: ' + x; }
+  o += '\nXHR: ' + await new Promise(res => { try { const q = new XMLHttpRequest(); q.open('GET', API + '/auth/config'); q.timeout = 8000; q.onload = () => res(q.status); q.onerror = () => res('error'); q.ontimeout = () => res('timeout'); q.send(); } catch (x) { res('exc ' + x); } });
+  const T = async (n, u, opt) => { const t0 = Date.now(); try { const r = await fetch(u, opt); return '\n' + n + ': ' + (r.type === 'opaque' ? 'opaque-ok' : r.status) + ' (' + (Date.now() - t0) + 'ms)'; } catch (x) { return '\n' + n + ': FAIL (' + (Date.now() - t0) + 'ms)'; } };
+  o += await T('same-host favicon', API + '/favicon.ico?t=' + Date.now(), {cache: 'no-store'});
+  o += await T('same-host /', API + '/?t=' + Date.now(), {cache: 'no-store'});
+  o += await T('google', 'https://www.gstatic.com/generate_204', {mode: 'no-cors', cache: 'no-store'});
+  o += await T('github', 'https://api.github.com/zen', {cache: 'no-store'});
+  o += await T('alt-host', 'https://152.70.46.67.sslip.io/auth/config', {cache: 'no-store'});
+  alert(o);
+}
 async function checkLogin() {
   const u = $('username').value.trim(), p = $('password').value.trim();
   lErr('');
@@ -7532,7 +7573,7 @@ async function checkLogin() {
     if (r.ok) finishLogin(j, $('remember').checked);
     else if (r.status === 429) alert('محاولات كتير غلط، استنى شوية وجرّب تاني');
     else lErr('بيانات الدخول غير صحيحة!');
-  } catch (e) { alert('مش قادر أوصل للسيرفر'); }
+  } catch (e) { await lDiag(e); }
   finally { lBusy('lgBtn', false); }
 }
 
@@ -7637,9 +7678,9 @@ const BTN2 = 'width:100%;padding:10px;margin-top:8px;border:0;border-radius:10px
 function pfLocal() { try { return JSON.parse(localStorage.getItem('pf:admin') || '{}') || {}; } catch (e) { return {}; } }
 async function pfSave() {
   try { VER.key = ''; } catch (e) {}
-  if (ROLE === 'admin') { try { localStorage.setItem('pf:admin', JSON.stringify(MPF)); } catch (e) {} return true; }
+  if (ROLE === 'admin') { try { localStorage.setItem('pf:admin', JSON.stringify(MPF)); } catch (e) {} try { await api('/me/prefs', {method: 'POST', body: JSON.stringify(MPF)}); } catch (e) {} return true; }
   try {
-    const {r, d} = await api('/me/prefs', {method: 'POST', body: JSON.stringify(PF)});
+    const {r, d} = await api('/me/prefs', {method: 'POST', body: JSON.stringify(MPF)});
     if (r.ok && d.pf) { MPF = d.pf; return true; }
   } catch (e) {}
   return false;
@@ -7649,6 +7690,25 @@ function uiBadges() {
   if (b) b.textContent = '💬 كلّم الأدمن' + (MSGS_NEW ? ' (' + MSGS_NEW + ' رد جديد)' : '');
 }
 // ---------- إعدادات العضو ----------
+async function ivSyncNow(btn) {
+  const t0 = btn ? btn.textContent : '';
+  const out = [];
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري المزامنة... (ممكن تاخد دقيقة أو اتنين)'; }
+    try { const ok = await pfSave(); out.push(ok ? 'الإعدادات ✅' : 'الإعدادات ⚠️'); } catch (e) { out.push('الإعدادات ⚠️'); }
+    try { if (!IV.loaded) await ivCfg(); } catch (e) {}
+    if (IV.cfg) { await ivStremioSync(true); out.push('IPTV: ' + (IV._sxLast || 'خلصت')); } else { out.push('IPTV: مفيش حساب (اتخطّى)'); }
+    try {
+      const r = await api('/me/stremio-refresh', {method: 'POST', body: JSON.stringify({})});
+      out.push(r && r.r && r.r.ok ? 'السيرفر ✅' : 'السيرفر ⚠️');
+      const pu = r && r.d && r.d.push;
+      if (pu) { out.push(pu.ok ? (pu.changed ? 'إضافة Stremio اتحدّثت ✅ (اقفل Stremio وافتحه)' : 'إضافة Stremio محدّثة ✅') : (pu.why === 'no_account' ? 'اربط حساب Stremio في الموقع عشان تتحدّث الإضافة لوحدها' : (pu.why === 'member' ? 'اقفل Stremio وافتحه' : 'تحديث Stremio ⚠️'))); }
+    } catch (e) { out.push('السيرفر ⚠️'); }
+  } catch (e) { out.push('خطأ: ' + ((e && e.message) || e)); }
+  const m = out.join(' | ');
+  try { toast(m); } catch (e) {}
+  if (btn) { btn.disabled = false; btn.textContent = m; setTimeout(function () { try { btn.textContent = t0; } catch (e) {} }, 25000); }
+}
 function openSettings() {
   const f = MPF || {}, p = verPref();
   const cq = f.q || (p.m === 'target' ? p.t : p.m);
@@ -7659,6 +7719,7 @@ function openSettings() {
     '<p style="color:#94a3b8;font-size:13px;line-height:1.7;margin:0 0 12px">ظبّط التشغيل على راحتك. لو اللي اخترته مش موجود، بيشتغل أقرب نسخة متاحة عادي.</p>' +
     '<div class="lbl">🎚 الجودة المفضلة</div>' +
     sel('stQ', [['auto', 'تلقائي (الأنسب للتشغيل)'], ['high', 'الأعلى جودة أولاً'], ['low', 'الأقل جودة أولاً'], ['4K', 'أفضّل 4K'], ['1080p', 'أفضّل 1080'], ['720p', 'أفضّل 720 (أخف)'], ['480p', 'أفضّل 480']], cq) +
+'<div class="lbl">▶️ طريقة التشغيل في Stremio</div>' + sel('stSm', [['list', 'اعرض كل الجودات وأنا أختار'], ['direct', 'شغّل فوراً على الجودة المفضلة (ولو مش موجودة اعرض الباقي)']], f.sm || 'list') +
     '<div class="lbl">📦 أقصى حجم للنسخة</div>' +
     sel('stGb', [[0, 'بدون حد'], [2, '2 جيجا'], [5, '5 جيجا'], [10, '10 جيجا'], [20, '20 جيجا'], [40, '40 جيجا']], f.maxgb || 0) +
     chk('stCam', f.nocam !== false, '🎬 استبعد نسخ السينما (CAM / TS)') +
@@ -7666,6 +7727,7 @@ function openSettings() {
     chk('stHevc', !!f.nohevc, '🚫 استبعد نسخ HEVC / x265 (بتهنّج على بعض الأجهزة)') +
     chk('stDub', dubFirst(), '🇪🇬 الدبلجة العربية ليها الأولوية') +
     '<button style="' + BTN2 + ';border:1px solid #334155" onclick="openSA()">📺 إضافة Stremio الخاصة بيّا</button>' +
+'<button style="' + BTN2 + ';border:1px solid #334155;white-space:normal" onclick="ivSyncNow(this)">🔄 مزامنة Stremio (كل حاجة)</button>' +
     '<p id="stErr" style="color:#ef4444;font-size:13px;margin:6px 0;display:none"></p>' +
     '<button id="stSave" style="' + BTN1 + '" onclick="saveSettings()">حفظ</button>' +
     '<button style="' + BTN2 + '" onclick="$(\'stBox\').remove()">إغلاق</button>');
@@ -7673,7 +7735,7 @@ function openSettings() {
 async function saveSettings() {
   const b = $('stSave'); b.disabled = true;
   MPF = {q: $('stQ').value, maxgb: parseInt($('stGb').value, 10) || 0, nocam: $('stCam').checked, no4k: $('st4k').checked,
-        nohevc: $('stHevc').checked, dub: $('stDub').checked};
+        nohevc: $('stHevc').checked, dub: $('stDub').checked, sm: $('stSm').value};
   const ok = await pfSave();
   b.disabled = false;
   if (!ok) { const e = $('stErr'); e.textContent = 'مقدرتش أحفظ الإعدادات، جرّب تاني'; e.style.display = 'block'; return; }
@@ -8638,6 +8700,66 @@ function ivList(action, catId) {
 function ivCats(kind) {
   return ivCached([IV.C, kind], () => ivApi(IV_CATACT[kind], null, '', 120), 60 * 60 * 1000);
 }
+// === رفع مفضلة/أقسام IPTV لإضافة Stremio (من متصفح العضو، بـ IP العضو) ===
+async function ivStremioSync(force) {
+  if (IV._sxBusy) { while (IV._sxBusy) await new Promise(function (r) { setTimeout(r, 500); }); return; }
+  if (!IV.cfg) { IV._sxLast = 'مفيش حساب IPTV متفعّل لحسابك في الموقع'; return; }
+  const LK = 'ivsx_' + (UNAME || '') + '_' + (IV.ck || '');
+  try { if (!force && Date.now() - (+localStorage.getItem(LK) || 0) < 2 * 3600 * 1000) { IV._sxLast = 'اتعملت من أقل من ساعتين'; return; } } catch (e) {}
+  IV._sxBusy = true;
+  try {
+    await ivPinsLoad();
+    const P = IV.pins || {}, ln = IV.gln || {};
+    const idOf = {live: 'stream_id', vod: 'stream_id', series: 'series_id'};
+    const act = {live: 'get_live_streams', vod: 'get_vod_streams', series: 'get_series'};
+    const pins = {live: P.live, vod: P.vod, series: P.ser};
+    const slim = (k, x) => {
+      const o = {id: String(x[idOf[k]]), n: String(x.name || '').slice(0, 120), i: String(x.stream_icon || x.cover || x.movie_image || '').slice(0, 300)};
+      if (k === 'vod') { o.x = String(x.container_extension || 'mp4'); o.t = +x.added || 0; } else if (k === 'series') { o.t = +x.last_modified || 0; }
+      return o;
+    };
+    const block = async k => {
+      let fav = [];
+      const ids = (pins[k] || []).map(String);
+      if (ids.length) {
+        const all = await ivList(act[k]), seen = new Set();
+        ids.forEach(id => { const c = ftFind(all, idOf[k], id, ln[id]); if (c && !seen.has(String(c[idOf[k]]))) { seen.add(String(c[idOf[k]])); fav.push(c); } });
+      }
+      let cats = ivSortCats(k, await ivCats(k));
+      const pc = new Set((P.cats || []).filter(c => c.k === k).map(c => String(c.id)));
+      if (ivOnly(k)) { cats = cats.filter(c => pc.has(String(c.category_id))); }
+      const outC = [];
+      for (const c of cats.slice(0, 40)) {
+        try { const l = await ivList(act[k], String(c.category_id)); outC.push({n: ivCatLabel({n: c.category_name}), p: pc.has(String(c.category_id)) ? 1 : 0, items: ((k === 'vod' || k === 'series') ? l.slice().sort((a, b) => ((+(k === 'vod' ? b.added : b.last_modified) || 0) - (+(k === 'vod' ? a.added : a.last_modified) || 0)) || ((+b[idOf[k]] || 0) - (+a[idOf[k]] || 0))) : l).slice(0, 500).map(x => slim(k, x))}); } catch (e) {}
+      }
+      return {fav: fav.slice(0, 500).map(x => slim(k, x)), cats: outC};
+    };
+    const live = await block('live'), vod = await block('vod'), ser = await block('series');
+    const cand = [], cs = new Set();
+    [ser.fav].concat(ser.cats.map(c => c.items)).forEach(l => l.forEach(x => { if (!cs.has(x.id)) { cs.add(x.id); cand.push(x.id); } }));
+    let known = {};
+    try { const r = await api('/iptv/snap'); known = (r.d && r.d.eps) || {}; } catch (e) {}
+    const now = Date.now() / 1000;
+    const todo = cand.filter(id => !(known[id] && now - known[id] < 12 * 3600)).slice(0, 120);
+    const eps = {};
+    let ti = 0;
+    const worker = async () => {
+      while (ti < todo.length) {
+        const id = todo[ti++];
+        try {
+          const v = await ivApi('get_series_info', {series_id: id}, '', 30);
+          const l = ivEpisodes(v).map(x => ({id: String(x.id), s: x.s, e: x.e, t: String(x.t || '').slice(0, 120), x: x.ext}));
+          if (l.length) eps[id] = {p: String(((v.info || {}).plot) || '').slice(0, 500), l: l};
+        } catch (e) {}
+        await new Promise(r => setTimeout(r, 150));
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    const res = await api('/iptv/snap', {method: 'POST', body: JSON.stringify({live: live, vod: vod, ser: ser, eps: eps})});
+    if (res && res.r && res.r.ok) { try { localStorage.setItem(LK, String(Date.now())); } catch (e) {} IV._sxLast = 'تمت المزامنة ✅ | قنوات: ' + live.fav.length + ' مفضلة + ' + live.cats.length + ' قسم | أفلام: ' + vod.fav.length + ' مفضلة + ' + vod.cats.length + ' قسم | مسلسلات: ' + ser.fav.length + ' مفضلة + ' + ser.cats.length + ' قسم | حلقات اتجابت: ' + Object.keys(eps).length; } else { IV._sxLast = 'السيرفر رفض الرفع: ' + JSON.stringify((res && res.d) || {}).slice(0, 120); }
+  } catch (e) { IV._sxLast = 'خطأ: ' + ((e && e.message) || e); }
+  IV._sxBusy = false;
+}
 async function ivCfg(force) {
   if (!isPremiumOK()) { IV.cfg = null; IV.loaded = true; return null; }   // المجاني/المنتهي: ما نطلبش بيانات الحساب خالص
   if (IV.loaded && !force) return IV.cfg;
@@ -8647,6 +8769,8 @@ async function ivCfg(force) {
       const {d} = await api('/iptv/cfg');
       IV.cfg = d && d.set ? d : null;
       IV.loaded = true;
+if (/[?&]iptvsync=1/.test(location.search) && !IV._sxQ) { IV._sxQ = 1; setTimeout(async function () { await ivStremioSync(true); alert(IV._sxLast || 'خلصت'); }, 3000); }
+if (IV.cfg) { setTimeout(function () { try { ivStremioSync(); } catch (e) {} }, 15000); if (!IV._sxL) { IV._sxL = 1; document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { ivStremioSync(); } catch (e) {} } }); } }
       const ck = IV.cfg ? IV.cfg.host + '|' + IV.cfg.user : '';
       if (ck !== IV.ck) { IV.ck = ck; IV.L = {}; IV.C = {}; }
     } catch (e) { IV.loaded = false; }
@@ -8672,7 +8796,7 @@ async function ivPinsLoad() {
   } catch (e) { if (!IV.pins) IV.pins = {live: [], cats: [], vod: [], ser: [], order: {}, hidden: {}}; }
 }
 function ivPinsSave() {
-  clearTimeout(_ivPT);
+  clearTimeout(_ivPT); clearTimeout(IV._sxT); IV._sxT = setTimeout(function () { try { ivStremioSync(true); } catch (e) {} }, 45000);
   const pid = PID, gm = !!IV.gm;
   IV.pinDirty = 1;
   _ivPT = setTimeout(() => {
@@ -11354,6 +11478,13 @@ async function stGo(s, e, auto) {
       (want ? '&s=' + want.s + '&e=' + (want.e || 1) : ''))).d;
   } catch (x) { if (my === seq) box.innerHTML = ERR; return; }
   if (my !== seq) return;
+  if (d && d.client_jobs && d.client_jobs.length && window.stFetchClientJobs) {
+    try {
+      const _cf = await window.stFetchClientJobs(d.client_jobs);
+      if (my !== seq) return;
+      if (_cf.length) { d.results = (d.results || []).concat(_cf); delete d.error; }
+    } catch (e) {}
+  }
   if (d.error || !(d.results || []).length) {
     if (auto && !faOn()) return go(s, e, true, true, true);
     const nt = (d.notes || []).map(x => '• ' + esc(x)).join('<br>');
@@ -12555,7 +12686,7 @@ function wsPull(i) {
 const provShow = n => (typeof ROLE !== 'undefined' && ROLE === 'admin') ? (n || '') : 'السيرفر';
 function progHTML(d) {
   const p = d.progress || 0, size = d.size || 0;
-  return '<div class="pending">⏳ ' + esc(provShow(d.provider)) + ' — ' + esc(d.status || 'جاري التجهيز') +
+  return '<div class="pending' + (plBg() ? ' plbg" style="background-image:url(\'' + esc(plBg()) + '\')' : '') + '">⏳ ' + esc(provShow(d.provider)) + ' — ' + esc(d.status || 'جاري التجهيز') +
     '<div class="bar"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div>' +
     (p * 100).toFixed(1) + '%' + (size ? ' · ' + fmtBytes(p * size) + ' / ' + fmtBytes(size) : '') +
     '<br>⚡ ' + (d.speed ? fmtBytes(d.speed) + '/s' : '—') + ' · ⏱ ' + fmtEta(d.eta) +
@@ -13151,7 +13282,7 @@ function linkCard(d, video) {
   if (video) {
     // تحت الفيديو مفيش غير المشغّل نفسه: الترجمة والصوت جوّه المشغّل (زرار الصوت والترجمة)
     return (PLAY && PLAY.nw ? warn('المصدر ده مش مناسب للمتصفح. شغّله من التطبيق.') : '') +
-      '<div class="nfx" id="nfx"><video controls playsinline webkit-playsinline tabindex="-1" preload="metadata"' + (PLAY && PLAY.hls ? '' : ' crossorigin="anonymous" data-cors="1" src="' + u + '"') + '></video></div><div id="playErr" style="margin-top:8px"></div><div id="audSel"></div>' +
+      '<div class="nfx" id="nfx"><video controls playsinline webkit-playsinline tabindex="-1" preload="metadata" poster="' + esc(plBg()) + '"' + (PLAY && PLAY.hls ? '' : ' crossorigin="anonymous" data-cors="1" src="' + u + '"') + '></video></div><div id="playErr" style="margin-top:8px"></div><div id="audSel"></div>' +
       '<div class="row oldctl" style="margin-top:8px"><button class="fc" onclick="skip(-10)">⏪ 10ث</button>' +
       '<button class="fc" onclick="skip(10)">10ث ⏩</button>' +
       '<select class="fc" onchange="setSpeed(this.value)"><option value="1">1x</option><option value="0.75">0.75x</option>' +
@@ -14769,7 +14900,12 @@ async function stToggle(id, on) {
 }
 async function stRefresh(id) {
   toast('⏳ بحدّث الإضافة...');
-  const d = await stCall(null, '/stremio/addons/' + id + '/refresh', {});
+  let d = await stCall(null, '/stremio/addons/' + id + '/refresh', {});
+  if (d && d.error && /403/.test(String(d.error)) && d.base && window.stFetchManifestsClient) {
+    const _cm = await window.stFetchManifestsClient(d.base);
+    const _m = _cm[d.base] || Object.values(_cm)[0];
+    if (_m) d = await stCall(null, '/stremio/addons/' + id + '/refresh', {manifest: _m});
+  }
   if (d && d.error) return alert(d.error);
   toast('✅ اتحدّثت (' + d.ncat + ' كتالوج' + (d.ver ? ' · ' + d.ver : '') + ')');
   await loadStremio();
@@ -14820,8 +14956,76 @@ async function stSrc(s) {
   await loadStremio();
   loadProviders();
 }
+window.stFetchManifestsClient = async function(raw) {
+  const urls = String(raw || '').split(/\s+|,(?=\s*(?:https?|stremio):\/\/)/).map(x => x.trim()).filter(Boolean).slice(0, 30);
+  const out = {};
+  for (const u of urls) {
+    try {
+      const base = u.replace(/^stremio:\/\//i, 'https://').replace(/\/manifest\.json\/?$/i, '').replace(/\/+$/, '');
+      const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 12000);
+      const r = await fetch(base + '/manifest.json', {signal: ac.signal}); clearTimeout(tm);
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (j && typeof j === 'object' && j.name) { out[u] = j; out[base] = j; }
+    } catch (e) {}
+  }
+  return out;
+};
+window.stFetchClientJobs = async function(jobs) {
+  const items = [];
+  await Promise.all((jobs || []).map(async (job) => {
+    for (const sid of (job.sids || [])) {
+      try {
+        const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 15000);
+        const r = await fetch(job.base + '/stream/' + job.typ + '/' + encodeURIComponent(sid).replace(/%3A/gi, ':') + '.json', {signal: ac.signal}); clearTimeout(tm);
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (j && Array.isArray(j.streams) && j.streams.length) {
+          items.push({name: job.name || 'Stremio', streams: j.streams});
+          break;
+        }
+      } catch (e) {}
+    }
+  }));
+  if (!items.length) return [];
+  const p = await stCall(null, '/stremio/parse_client', {items});
+  return (p && Array.isArray(p.results)) ? p.results : [];
+};
+window.stFetchClientRows = async function(jobs) {
+  const items = [];
+  await Promise.all((jobs || []).map(async (job) => {
+    try {
+      let path = '/catalog/' + encodeURIComponent(job.ty) + '/' + encodeURIComponent(job.c);
+      if (job.g) path += '/genre=' + encodeURIComponent(job.g);
+      const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 15000);
+      const r = await fetch(job.base + path + '.json', {signal: ac.signal}); clearTimeout(tm);
+      if (!r.ok) return;
+      const j = await r.json();
+      if (j && Array.isArray(j.metas) && j.metas.length) {
+        items.push({row_id: job.row_id, title: job.title, aid: job.aid, ty: job.ty, c: job.c, g: job.g || '', metas: j.metas.slice(0, 30)});
+      }
+    } catch (e) {}
+  }));
+  if (!items.length) return [];
+  try {
+    const p = (typeof stCall === 'function')
+      ? await stCall(null, '/rows/parse_client', {items})
+      : await (await fetch('/rows/parse_client', {method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'same-origin', body: JSON.stringify({items})})).json();
+    return (p && Array.isArray(p.rows)) ? p.rows : [];
+  } catch (e) { return []; }
+};
 async function stAdd(btn) {
-  const d = await stCall(btn, '/stremio/addon', {urls: $('stUrl').value});
+  const _raw = $('stUrl').value;
+  let d = await stCall(btn, '/stremio/addon', {urls: _raw});
+  const _has403 = /403/.test(String(d.error || '')) || (d.errs || []).some(e => /403/.test(String(e)));
+  if (_has403) {
+    const _cm = await window.stFetchManifestsClient(_raw);
+    if (Object.keys(_cm).length) {
+      d = await stCall(btn, '/stremio/addon', {urls: _raw, manifests: _cm});
+    } else if (d.error) {
+      return alert(d.error + '\n\n⚠️ المتصفح نفسه ما قدرش يقرأ الرابط (الموقع مانع CORS للمتصفحات).');
+    }
+  }
   if (d.error) return alert(d.error);
   alert((d.added ? stMsg(d) : 'مفيش إضافة جديدة (موجودة بالفعل)') + ((d.errs || []).length ? '\n\n⚠️ ' + d.errs.join('\n') : ''));
   await loadStremio();
@@ -14897,12 +15101,13 @@ function pickProv(title, cur, firstLabel, firstVal) {
 }
 // ---------- تحكم الأدمن في روابط Stremio ----------
 let SAA = {links: [], members: [], default_max: 3};
+let SAA_CFG={uncached:true};async function saaTogUncached(){try{const {r,d}=await api('/saadmin/cfg',{method:'POST',body:JSON.stringify({uncached:SAA_CFG.uncached===false})});if(r&&r.ok&&d){SAA_CFG=d;saaRender();}}catch(e){}}
 async function saAdmin() {
   mkModal('saaBox', '<h3 style="margin:0 0 6px">📺 روابط Stremio</h3><div id="saaBody"><p style="color:#94a3b8;font-size:13px">جاري التحميل...</p></div><button style="' + BTN2 + '" onclick="$(\'saaBox\').remove()">إغلاق</button>');
   await saaLoad();
 }
 async function saaLoad() {
-  try { const {r, d} = await api('/saadmin/links'); if (!r.ok) throw 0; SAA = d; saaRender(); }
+  try { const [{r,d},cr]=await Promise.all([api('/saadmin/links'),api('/saadmin/cfg').catch(()=>({}))]); if(!r.ok) throw 0; SAA=d; if(cr&&cr.r&&cr.r.ok&&cr.d) SAA_CFG=cr.d; saaRender(); }
   catch (e) { const b = $('saaBody'); if (b) b.innerHTML = '<p style="color:#ef4444;font-size:13px">مقدرتش أحمّل الروابط</p>'; }
 }
 function saaLimTxt(m, def) { return m < 0 ? 'بلا حد' : (m === 0 ? 'الافتراضي ' + def : String(m)); }
@@ -14919,8 +15124,8 @@ function saaRender() {
   const b = $('saaBody'); if (!b) return;
   const inp = 'width:100%;box-sizing:border-box;padding:10px;margin:4px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:14px';
   const dl = '<datalist id="saaUsers">' + (SAA.members || []).map(m => '<option value="' + esc(m.name) + '">').join('') + '</datalist>';
-  b.innerHTML = '<button style="' + BTN1 + ';background:#a78bfa" onclick="saCfg()">🎛️ التحكم في اللي بيظهر في Stremio</button>' +
-    '<div style="background:#0f172a;border-radius:12px;padding:10px;margin:8px 0"><div class="lbl">➕ رابط جديد</div>' +
+  const _ucOn=SAA_CFG.uncached!==false;
+  b.innerHTML='<div style="background:#0f172a;border-radius:12px;padding:10px;margin:8px 0;border:1px solid #1e293b"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="font-weight:700;font-size:13px;color:#f8fafc">⏳ النسخ غير المتخزّنة في Stremio</div><button type="button" onclick="saaTogUncached()" style="border:0;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;color:#fff;background:'+(_ucOn?'#16a34a':'#475569')+'">'+(_ucOn?'شغال ✓':'متوقف')+'</button></div><div style="color:#94a3b8;font-size:11.5px;line-height:1.6;margin-top:6px">تظهر في Stremio باسم «⏳ تحميل» في آخر القائمة. لما تدوس عليها TorBox يبدأ التحميل، وتقدر تفتحها تاني بعد دقايق لما تخلص.</div></div>'+'<div style="background:#0f172a;border-radius:12px;padding:10px;margin:8px 0"><div class="lbl">➕ رابط جديد</div>' +
     '<input id="saaLabel" placeholder="اسم الرابط (مثلاً: تجربة أحمد)" maxlength="40" style="' + inp + '">' +
     '<input id="saaUser" list="saaUsers" placeholder="اربطه بعضو (اختياري، بيقف لما اشتراكه ينتهي)" autocapitalize="off" style="' + inp + ';direction:ltr">' + dl +
     '<div style="display:flex;gap:8px"><input id="saaMax" type="number" min="-1" max="50" placeholder="الأجهزة (0 افتراضي، -1 بلا حد)" style="' + inp + '">' +
@@ -14995,89 +15200,6 @@ async function usaAct(body) {
   } catch (e) { toast('مش قادر أوصل للسيرفر'); }
 }
 function usaSave() { usaAct({max: parseInt($('usaMax').value, 10) || 0}); }
-// ---------- التحكم في اللي بيظهر في Stremio (قوائم + أعمال + تشغيل) ----------
-let SAC = {cat: true, streams: true, hide: [], rows: []};
-async function saCfg() {
-  mkModal('sacBox', '<h3 style="margin:0 0 6px">🎛️ التحكم في Stremio</h3><div id="sacBody"><p style="color:#94a3b8;font-size:13px">جاري التحميل...</p></div>' +
-    '<button style="' + BTN2 + '" onclick="$(\'sacBox\').remove()">إغلاق</button>');
-  await sacLoad();
-}
-async function sacLoad() {
-  try { const {r, d} = await api('/saadmin/cfg'); if (!r.ok) throw 0; SAC = d; sacRender(); }
-  catch (e) { const b = $('sacBody'); if (b) b.innerHTML = '<p style="color:#ef4444;font-size:13px">مقدرتش أحمّل الإعدادات</p>'; }
-}
-async function sacSet(body) {
-  try {
-    const {r, d} = await api('/saadmin/cfg', {method: 'POST', body: JSON.stringify(body)});
-    if (!r.ok) { toast((d && d.error) || 'مقدرتش أحفظ'); return false; }
-    SAC = d; sacRender(); return true;
-  } catch (e) { toast('مش قادر أوصل للسيرفر'); return false; }
-}
-function sacRender() {
-  const b = $('sacBody'); if (!b) return;
-  const sw = (on, fn, lbl) => '<button style="' + BTN1 + ';background:' + (on ? '#16a34a' : '#475569') + '" onclick="' + fn + '">' + (on ? '✅ ' : '⛔ ') + lbl + '</button>';
-  const rows = (SAC.rows || []).map((r, i) => {
-    const bt = (bg, fn, ic, lb) => '<button class="ub" style="background:' + bg + '" data-k="' + esc(r.k) + '" onclick="' + fn + '(this.dataset.k)" aria-label="' + lb + '">' + ic + '</button>';
-    return '<div class="ucard"><div class="uhead"><span class="uname">' + (i + 1) + '. ' + esc(r.name) + '</span>' +
-      (r.show ? '<span style="color:#22c55e">● ظاهر</span>' : '<span style="color:#ef4444">🙈 مخفي</span>') + '</div>' +
-      '<div class="umeta"><span>' + (r.ty === 'series' ? '📺 مسلسلات' : '🎬 أفلام') + '</span>' + (!r.site_on ? '<span>مقفول في الموقع</span>' : '') +
-      (r.name !== r.title ? '<span>الأصل: ' + esc(r.title) + '</span>' : '') + '</div>' +
-      '<div class="uact">' + bt('#475569', 'sacUp', '⬆', 'فوق') + bt('#475569', 'sacDown', '⬇', 'تحت') + bt(r.show ? '#f59e0b' : '#16a34a', 'sacToggle', r.show ? '🙈' : '👁', 'إظهار أو إخفاء') +
-      bt('#b45309', 'sacRename', '✏️', 'تغيير الاسم') + bt('#0ea5e9', 'sacItems', '📂', 'الأعمال') + '</div></div>';
-  }).join('');
-  const hid = (SAC.hide || []).map(x => '<span style="display:inline-flex;gap:6px;align-items:center;background:#0f172a;border-radius:8px;padding:4px 8px;margin:3px;font-size:12px;direction:ltr">' + esc(x) +
-    ' <b style="cursor:pointer;color:#ef4444" data-k="' + esc(x) + '" onclick="sacUnhide(this.dataset.k)">✖</b></span>').join('');
-  b.innerHTML = '<p style="color:#94a3b8;font-size:12px;line-height:1.8;margin:0 0 8px">الصفوف هنا هي نفس صفوف الموقع بترتيبه. اللي تغيّره هنا يخص Stremio بس، والموقع زي ما هو.</p>' +
-    sw(SAC.cat, 'sacSwitch(\'cat\')', 'القوائم في Stremio') + sw(SAC.streams, 'sacSwitch(\'streams\')', 'روابط التشغيل') +
-    '<div class="lbl" style="margin-top:12px">📚 الصفوف (' + (SAC.rows || []).length + ')</div>' + (rows || '<p style="color:#94a3b8;font-size:13px">مفيش صفوف.</p>') +
-    '<div class="lbl" style="margin-top:12px">🙈 أعمال مخفية (' + (SAC.hide || []).length + ')</div><div>' + (hid || '<span style="color:#94a3b8;font-size:12px">مفيش.</span>') + '</div>' +
-    '<div style="display:flex;gap:8px;margin-top:6px"><input id="sacTT" placeholder="رقم IMDb (مثلاً tt0944947)" autocapitalize="off" style="flex:1;padding:10px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;direction:ltr">' +
-    '<button style="' + BTN1 + ';width:auto;padding:10px 16px" onclick="sacHideAdd()">إخفاء</button></div>' +
-    '<p style="color:#64748b;font-size:12px;line-height:1.7;margin:10px 0 0">إخفاء عمل بيشيله من القوائم وبيوقف روابط تشغيله في Stremio. تغيير ترتيب أو أسماء أو إظهار الصفوف بيظهر عند العضو بعد ما Stremio يحدّث الإضافة (ممكن ياخد من دقايق لساعات)، أما إخفاء الأعمال فبيتطبق فوراً.</p>';
-}
-function sacSwitch(f) { const o = {}; o[f] = !SAC[f]; sacSet(o); }
-function sacRowOf(k) { return (SAC.rows || []).find(r => r.k === k); }
-function sacMove(k, d) {
-  const ks = (SAC.rows || []).map(r => r.k), i = ks.indexOf(k), j = i + d;
-  if (i < 0 || j < 0 || j >= ks.length) return;
-  const t = ks[i]; ks[i] = ks[j]; ks[j] = t; sacSet({order: ks});
-}
-function sacUp(k) { sacMove(k, -1); }
-function sacDown(k) { sacMove(k, 1); }
-function sacToggle(k) { const r = sacRowOf(k); if (!r) return; const o = {}; o[k] = {show: !r.show}; sacSet({rows: o}); }
-function sacRename(k) {
-  const r = sacRowOf(k); if (!r) return;
-  const n = prompt('الاسم اللي هيظهر في Stremio (سيبه فاضي علشان يرجع للاسم الأصلي):', r.name); if (n === null) return;
-  const o = {}; o[k] = {name: n}; sacSet({rows: o});
-}
-function sacHideAdd() {
-  const v = ($('sacTT').value || '').trim().toLowerCase();
-  if (!/^tt\d{1,10}$/.test(v)) { toast('اكتب رقم IMDb صح (tt وبعده أرقام)'); return; }
-  sacSet({hide_add: [v]});
-}
-function sacUnhide(x) { sacSet({hide_del: [x]}); }
-async function sacItems(k) {
-  mkModal('sacItBox', '<h3 style="margin:0 0 6px">📂 ' + esc((sacRowOf(k) || {}).name || '') + '</h3><div id="sacItBody"><p style="color:#94a3b8;font-size:13px">جاري التحميل...</p></div>' +
-    '<button style="' + BTN2 + '" onclick="$(\'sacItBox\').remove()">إغلاق</button>');
-  try {
-    const {r, d} = await api('/saadmin/rowitems?k=' + encodeURIComponent(k));
-    if (!r.ok) { $('sacItBody').textContent = (d && d.error) || 'مقدرتش أحمّل'; return; }
-    window._sacK = k; window._sacIt = d.items || []; sacItDraw();
-  } catch (e) { const b = $('sacItBody'); if (b) b.textContent = 'مش قادر أوصل للسيرفر'; }
-}
-function sacItDraw() {
-  const b = $('sacItBody'); if (!b) return;
-  b.innerHTML = (window._sacIt || []).map(it => '<div style="display:flex;gap:10px;align-items:center;background:#0f172a;border-radius:10px;padding:8px;margin:6px 0;opacity:' + (it.hidden ? '.5' : '1') + '">' +
-    (it.poster ? '<img src="' + esc(it.poster) + '" alt="" loading="lazy" style="width:44px;height:64px;object-fit:cover;border-radius:6px">' : '<div style="width:44px;height:64px;border-radius:6px;background:#1e293b"></div>') +
-    '<div style="flex:1;min-width:0"><div style="font-size:14px">' + esc(it.name) + '</div><div style="color:#94a3b8;font-size:12px;direction:ltr;text-align:right">' + esc(it.id) + (it.year ? ' · ' + esc(it.year) : '') + '</div></div>' +
-    '<button class="ub" style="background:' + (it.hidden ? '#16a34a' : '#f59e0b') + '" data-i="' + esc(it.id) + '" onclick="sacItToggle(this.dataset.i)" aria-label="إخفاء أو إظهار">' + (it.hidden ? '👁' : '🙈') + '</button></div>').join('') ||
-    '<p style="color:#94a3b8;font-size:13px">الصف فاضي دلوقتي.</p>';
-}
-async function sacItToggle(id) {
-  const it = (window._sacIt || []).find(x => x.id === id); if (!it) return;
-  const ok = await sacSet(it.hidden ? {hide_del: [id]} : {hide_add: [id]});
-  if (ok) { it.hidden = !it.hidden; sacItDraw(); }
-}
 async function loadUsers() {
   if (!SP.providers.length) await loadSettings();
   try { const {d} = await api('/users'); USERS = d.items || []; } catch (e) {}
@@ -18052,7 +18174,23 @@ async function rowsSync(freshMs, render) {
   const old = rowsSig(ROWS);
   try {
     const {d} = await api('/rows');
-    const rs = (d && d.rows) || [];
+    let rs = (d && d.rows) || [];
+    if (d && d.client_rows && d.client_rows.length && window.stFetchClientRows) {
+      try {
+        const _cr = await window.stFetchClientRows(d.client_rows);
+        if (_cr && _cr.length) {
+          const _by = {};
+          rs.forEach(r => { if (r && r.id) _by[r.id] = r; });
+          _cr.forEach(r => {
+            if (!r || !r.items || !r.items.length) return;
+            if (_by[r.id]) {
+              const _sn = new Set((_by[r.id].items || []).map(x => x.mid || x.id || x.imdb || x.title));
+              r.items.forEach(x => { const k = x.mid || x.id || x.imdb || x.title; if (!_sn.has(k)) { _sn.add(k); _by[r.id].items.push(x); } });
+            } else { rs.push(r); _by[r.id] = r; }
+          });
+        }
+      } catch (e) {}
+    }
     if (rs.length) ivCset(ROWS_CK(), rs);
     if (!ROWS || rowsSig(rs) !== old) { ROWS = layApply(rs); try { render(); } catch (e) {} }
     ARD_LOADED = true; ARD_T = Date.now();
@@ -21823,6 +21961,22 @@ window.quickDownload = function (s, e) {
   if (typeof isTv === 'function' && isTv()) return _qdOld(s, e);
   return dlsOpen(s, e);
 };
+
+/* === Auto Stremio CW Pull === */
+(function(){
+  try {
+    setTimeout(function(){
+      fetch('/me/stremio-pull', {credentials:'same-origin'})
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if (j && j.ok && j.updated > 0 && typeof sxSecCw === 'function') {
+            try { sxSecCw(); } catch(e){}
+          }
+        }).catch(function(){});
+    }, 2500);
+  } catch(e){}
+})();
+
 </script>
 </body>
 </html>
