@@ -4981,7 +4981,63 @@ setInterval(revCheck, 15000);
 D.addEventListener('visibilitychange', function () { if (!D.hidden) revCheck(); });
 setTimeout(revCheck, 3000);
 boot();
-})();<⁤/script></body></html>
+})();<⁤/script>
+<!-- TORFLIX_GUIDE_MODAL -->
+<style>
+#tf-guide-btn{position:fixed;bottom:18px;left:18px;z-index:9998;background:#e50914;color:#fff;border:none;border-radius:999px;padding:10px 16px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#tf-guide-ov{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:16px;direction:rtl;text-align:right}
+#tf-guide-ov.open{display:flex}
+#tf-guide-box{background:#141418;color:#f1f1f5;width:100%;max-width:680px;max-height:86vh;overflow-y:auto;border-radius:16px;border:1px solid #2b2b36;padding:22px 20px;box-shadow:0 10px 35px rgba(0,0,0,.6);font-family:inherit;line-height:1.75}
+#tf-guide-box h2{margin:0 0 12px;font-size:20px;color:#fff;display:flex;justify-content:space-between;align-items:center}
+#tf-guide-box h3{margin:16px 0 6px;font-size:16px;color:#ff4d57}
+#tf-guide-box ul,#tf-guide-box ol{margin:4px 0 10px;padding-right:20px}
+#tf-guide-box li{margin-bottom:5px;font-size:14px;color:#d6d6e0}
+#tf-guide-close{background:#2b2b36;color:#fff;border:none;border-radius:8px;padding:4px 12px;font-size:16px;cursor:pointer}
+.tf-tip{background:#1f1f29;border-right:3px solid #e50914;padding:10px 12px;border-radius:8px;font-size:13px;margin:10px 0}
+</style>
+<button id="tf-guide-btn" onclick="document.getElementById('tf-guide-ov').classList.add('open')">📖 الدليل والمساعدة</button>
+<div id="tf-guide-ov" onclick="if(event.target===this)this.classList.remove('open')">
+  <div id="tf-guide-box">
+    <h2>🎬 دليل التشغيل والمساعدة — TorFlix <button id="tf-guide-close" onclick="document.getElementById('tf-guide-ov').classList.remove('open')">✕</button></h2>
+    <p style="font-size:14px;color:#c9c9d6;margin-top:0">أهلاً بك في <b>TorFlix</b> — منصتك الذكية لمشاهدة أحدث الأفلام، المسلسلات العربية والمدبلجة والمترجمة، والقنوات المباشرة على الموبايل والشاشة.</p>
+    <h3>🌟 إمكانيات المنصة</h3>
+    <ul>
+      <li><b>مكتبة متكاملة ومتجددة:</b> أفلام ومسلسلات عربية وأجنبية ومدبلجة ومترجمة في مكان واحد.</li>
+      <li><b>مزامنة تلقائية بين أجهزتك:</b> ابدأ المشاهدة على الموبايل وكمّل من نفس الدقيقة على الشاشة أو الموقع عبر صف <b>«▶ كمّل المشاهدة»</b>.</li>
+      <li><b>تذكّر نسختك المفضلة:</b> لما تشغّل نسخة معينة (مثل الدوبلاج المصري أو جودة محددة)، بتظهرلك تلقائياً في أول القائمة المرة الجاية باسم <b>«▶ آخر نسخة»</b>.</li>
+      <li><b>ترتيب ذكي:</b> المحتوى العربي والمدبلج في الأول، والنسخ النضيفة (WEB-DL / BluRay / 4K) قبل النسخ الأقل جودة.</li>
+    </ul>
+    <h3>📲 1. تنزيل تطبيق Stremio على الشاشة والموبايل</h3>
+    <ol>
+      <li><b>أندرويد / Android TV / TV Box:</b> ابحث عن <b>Stremio</b> في متجر Google Play وثبّته.</li>
+      <li><b>شاشات سامسونج (Tizen):</b> افتح متجر التطبيقات <b>Apps</b> في الشاشة وابحث عن <b>Stremio</b>.</li>
+      <li><b>شاشات LG (webOS):</b> افتح <b>LG Content Store</b> وابحث عن <b>Stremio</b>.</li>
+      <li><b>الكمبيوتر (Windows / Mac):</b> من الموقع الرسمي <b>stremio.com/downloads</b>.</li>
+    </ol>
+    <div class="tf-tip">💡 <b>نصيحة:</b> سجّل دخولك في Stremio بنفس الحساب على الموبايل والشاشة عشان كل الإضافات والأقسام تتزامن تلقائياً.</div>
+    <h3>🔗 2. إضافة TorFlix جوه Stremio</h3>
+    <ol>
+      <li>من موقع TorFlix، ادخل على قسم <b>إضافة Stremio</b> واضغط على زر التثبيت أو انسخ رابط الإضافة الخاص بحسابك.</li>
+      <li>افتح تطبيق Stremio ← أيقونة <b>الإضافات (Add-ons)</b> ← الصق الرابط في البحث واضغط <b>Install</b>.</li>
+    </ol>
+    <h3>📺 3. إضافة الأقسام والقنوات في الشاشة الرئيسية</h3>
+    <ol>
+      <li>افتح قسم <b>Discover (استكشاف)</b> في Stremio، واختار نوع المحتوى (أفلام / مسلسلات / قنوات).</li>
+      <li>اختار <b>TorFlix</b> من القائمة عشان تظهرلك كل التصنيفات: العربي، المدبلج، الأحدث، والقنوات المباشرة.</li>
+      <li>أي قسم أو فيلم بتتفرج عليه بيتسجّل تلقائياً ويظهر في الشاشة الرئيسية لتسهيل الوصول ليه بعد كده.</li>
+    </ol>
+    <h3>🛠️ 4. حلول سريعة لو واجهت مشكلة</h3>
+    <ul>
+      <li><b>الفيديو واقف على التحميل أو الشاشة سودة:</b> اضغط على <b>«المشغل»</b> جوه الفيديو وغيّر من <b>ExoPlayer</b> إلى <b>libVLC</b> أو افتحه بمشغل خارجي زي <b>MX Player</b>.</li>
+      <li><b>الأقسام الجديدة لسه ما ظهرتش:</b> اقفل تطبيق Stremio وافتحه تاني، أو اعمل Refresh من قائمة الإضافات.</li>
+    </ul>
+    <h3>💬 5. عندك مشكلة أو استفسار؟</h3>
+    <p style="font-size:14px;color:#d6d6e0;margin-bottom:4px">ابعتلنا رسالة فيها <b>اسم المستخدم + نوع الجهاز + سكرين شوت للمشكلة</b> وهنحلها لك في أسرع وقت.</p>
+  </div>
+</div>
+<!-- /TORFLIX_GUIDE_MODAL -->
+
+</body></html>
 </script>
 <script>(function(){var ua=navigator.userAgent||"",q=location.search;var isTV=/Tizen|SMART-TV|SmartTV|Web0S|WebOS|NetCast|HbbTV/i.test(ua)||/[?&]tv=1\b/.test(q);if(isTV&&!/[?&]web=1\b/.test(q)){var src=document.getElementById("tv-src").textContent.replace(/\u2064/g,"");document.open();document.write(src);document.close();}})();</script>
 
