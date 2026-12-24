@@ -2248,7 +2248,7 @@ P.av = true; $('vid').style.display = 'none';
 var A = webapis.avplay;
 try { A.stop(); } catch (e) {} try { A.close(); } catch (e) {}
 try {
-A.open(url);
+A.open(url); if (P.kind === 'vod' || P.kind === 'ep') { ['PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_FOR_RESUME'].forEach(function (k) { try { A.setBufferingParam(k, 'PLAYER_BUFFER_SIZE_IN_SECOND', 20); } catch (e) {} }); }
 if (P.kind === 'vod' || P.kind === 'ep') { try { A.setStreamingProperty('USER_AGENT', 'VLC/3.0.18 LibVLC/3.0.18'); } catch (e) {} }
 A.setDisplayRect(0, 0, window.innerWidth || 1920, window.innerHeight || 1080);
 try { A.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX'); } catch (e) {}
